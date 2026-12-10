@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Factory Tick Warp</title>
+  <desc id="desc">A steel factory in front of a stopwatch, with two orange fast-forward chevrons on a dark blueprint plate.</desc>
+
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="100%">
+      <stop stop-color="#233044"/>
+      <stop offset="1" stop-color="#121a27"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="0" y2="100%">
+      <stop stop-color="#ffc278"/>
+      <stop offset="1" stop-color="#ff9145"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="100%">
+      <stop stop-color="#edf3f5"/>
+      <stop offset="1" stop-color="#9eb7c9"/>
+    </linearGradient>
+    <pattern id="grid" x="0" y="0" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0v32" fill="none" stroke="#53758d" stroke-width="2"/>
+    </pattern>
+    <clipPath id="plate-interior">
+      <rect x="16" y="16" width="480" height="480" rx="76"/>
+    </clipPath>
+    <path id="factory" d="M112 280h24v-89h36v78l48-33v33l49-33v34h32v117H112Z"/>
+    <path id="chevron" d="M267 176h41l47 46-47 46h-41l47-46Z"/>
+  </defs>
+
+  <rect x="12" y="12" width="488" height="488" rx="84" fill="url(#plate)"/>
+  <g clip-path="url(#plate-interior)">
+    <rect width="512" height="512" fill="url(#grid)" opacity=".24"/>
+    <path d="M128 16v480m256-480v480M16 128h480M16 384h480" fill="none" stroke="#52748f" stroke-width="2" opacity=".22"/>
+  </g>
+  <rect x="12" y="12" width="488" height="488" rx="84" fill="none" stroke="url(#orange)" stroke-width="10"/>
+
+  <!-- Drafting marks mark out the bounds of the central symbol. -->
+  <path d="M75 114V75h39m284 0h39v39M75 398v39h39m284 0h39v-39"
+        fill="none" stroke="#6889a2" stroke-width="3" opacity=".57"/>
+
+  <!-- Stopwatch -->
+  <g fill="#0d1521">
+    <circle cx="261" cy="270" r="154" opacity=".72"/>
+    <rect x="227" y="82" width="61" height="24" rx="6" opacity=".72"/>
+  </g>
+  <path d="M243 94h20v32h-20Z" fill="#7e9bb2"/>
+  <rect x="223" y="75" width="60" height="23" rx="5" fill="#a5bed0" stroke="#101b2a" stroke-width="5"/>
+  <path d="M235 82h36" stroke="#d8e4eb" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="253" cy="262" r="148" fill="#172838" stroke="#101b29" stroke-width="21"/>
+  <circle cx="253" cy="262" r="148" fill="none" stroke="#5b7892" stroke-width="13"/>
+  <path d="M116.3 205.4a148 148 0 0 1 239.5-49.9" fill="none"
+        stroke="url(#orange)" stroke-width="13" stroke-linecap="round"/>
+  <path d="M253 138v18m-88 18 13 13m163-13-13 13m49 75h-18m-18 88-13-13m-75 49v-18"
+        fill="none" stroke="#83a1b9" stroke-width="6" stroke-linecap="round" opacity=".69"/>
+  <path d="M253 176v50l-18 20" fill="none" stroke="#a8bed0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="253" cy="226" r="7" fill="#e2eaf0"/>
+
+  <!-- Factory with a sawtooth roof and inset openings. -->
+  <use href="#factory" xlink:href="#factory" transform="translate(9 9)"
+       fill="#0d1521" stroke="#0d1521" stroke-width="12" stroke-linejoin="round"/>
+  <use href="#factory" xlink:href="#factory" fill="url(#steel)"/>
+  <path d="M154 196h18v73l-18 11zm115 41v150h32V270h-32Z" fill="#7795ab"/>
+  <use href="#factory" xlink:href="#factory" fill="none"
+       stroke="#12202d" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="131" y="189" width="46" height="13" rx="3" fill="#d8e2e7" stroke="#12202d" stroke-width="5"/>
+  <path d="M134 306h31v31h-31zm47 0h31v31h-31zm46 15h26v48h-26z" fill="#253c50"/>
+  <path d="M134 307h31v6h-31zm47 0h31v6h-31zm46 15h26v6h-26z" fill="#486b86"/>
+  <rect x="102" y="367" width="209" height="22" rx="4" fill="#608198" stroke="#12202d" stroke-width="7"/>
+  <path d="M116 375h181" stroke="#91adbf" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- The fast-forward shape uses large gaps so both arrows survive at 32 pixels. -->
+  <g stroke="#101b29" stroke-width="7" stroke-linejoin="round">
+    <g transform="translate(7 8)" fill="#0d1521" opacity=".8">
+      <use href="#chevron" xlink:href="#chevron"/>
+      <use href="#chevron" xlink:href="#chevron" x="72"/>
+    </g>
+    <g fill="url(#orange)">
+      <use href="#chevron" xlink:href="#chevron"/>
+      <use href="#chevron" xlink:href="#chevron" x="72"/>
+    </g>
+  </g>
+</svg>

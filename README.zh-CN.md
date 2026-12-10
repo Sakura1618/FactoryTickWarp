@@ -1,5 +1,7 @@
 # Factory Tick Warp 工厂快进
 
+<img src="docs/branding/factory-tick-warp.png" alt="Factory Tick Warp 标志" width="96" height="96" align="right">
+
 [English](README.md) · [下载](https://github.com/Sakura1618/FactoryTickWarp/releases) · [更新记录](CHANGELOG.md)
 
 在《幸福工厂》中加速生产机器、传送带、管网和电网。可以额外推进指定的工厂模拟时间，也可以持续运行到手动停止。快进时可以使用加载界面提高速度，也可以保留场景观察运行效果。

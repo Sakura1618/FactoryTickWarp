@@ -1,5 +1,7 @@
 # Factory Tick Warp
 
+<img src="docs/branding/factory-tick-warp.png" alt="Factory Tick Warp logo" width="96" height="96" align="right">
+
 [简体中文](README.zh-CN.md) · [Downloads](https://github.com/Sakura1618/FactoryTickWarp/releases) · [Changelog](CHANGELOG.md)
 
 Fast-forward machines, conveyor belts, pipes, and the power grid in Satisfactory. Add a specific amount of factory time or keep the warp running until you stop it. Use the faster loading-screen mode or watch your factory keep working in the live scene.

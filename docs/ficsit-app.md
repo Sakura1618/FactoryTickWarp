@@ -5,6 +5,7 @@
 | Name | Factory Tick Warp |
 | Mod reference | `FactoryTickWarp` |
 | Short description | Fast-forward your factory. Run a timed or continuous warp from the optional panel or in-game chat. |
+| Logo | [512 × 512 PNG](branding/factory-tick-warp.png) · [SVG source](branding/factory-tick-warp.svg) |
 | Source | [Factory Tick Warp on GitHub](https://github.com/Sakura1618/FactoryTickWarp) |
 | Version file | `dist/FactoryTickWarp.zip` |
 | Supported setup | Satisfactory 1.2.5.2 (CL 523335), Steam Windows x64, SML 3.12.1 |
@@ -33,4 +34,4 @@ Factory Tick Warp’s network activity is confined to the game’s existing mult
 
 ## AI Usage Transparency
 
-Generative AI assisted with portions of the mod’s C++ code, build scripts, documentation, Simplified Chinese translation, and this listing and its release notes. The screenshots were captured in Satisfactory.
+Generative AI assisted with portions of the mod’s C++ code, build scripts, documentation, Simplified Chinese translation, listing text, release notes, and the SVG code for the listing logo. The screenshots were captured in Satisfactory.
