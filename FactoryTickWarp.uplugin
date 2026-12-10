@@ -1,0 +1,22 @@
+{
+  "FileVersion": 3,
+  "Version": 0,
+  "VersionName": "0.4.1",
+  "SemVersion": "0.4.1",
+  "GameVersion": "523335",
+  "FriendlyName": "Factory Tick Warp",
+  "Description": "Fast-forward machines, conveyor belts, pipes, and the power grid in solo and player-hosted games.",
+  "Category": "Gameplay",
+  "CreatedBy": "Factory Tick Warp contributors",
+  "DocsURL": "https://github.com/Sakura1618/FactoryTickWarp",
+  "SupportURL": "https://github.com/Sakura1618/FactoryTickWarp/issues",
+  "CanContainContent": false,
+  "Installed": true,
+  "RequiredOnRemote": false,
+  "Modules": [
+    { "Name": "FactoryTickWarp", "Type": "ClientOnly", "LoadingPhase": "PostEngineInit", "PlatformAllowList": ["Win64"] }
+  ],
+  "Plugins": [
+    { "Name": "SML", "SemVersion": "3.12.1", "Enabled": true }
+  ]
+}

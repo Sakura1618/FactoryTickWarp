@@ -1,0 +1,108 @@
+{
+  "components": {
+    "Engine": {
+      "rsds": "71676a1eb073e6c3d7392ee787c2e00f01000000",
+      "path": "Engine/Binaries/Win64/FactoryGameSteam-Engine-Win64-Shipping.dll",
+      "sha256": "9ded8de9bc36cba068bb4308c7a5ab56f0c2d23c5f4d249db98913fe43321d0e"
+    },
+    "FactoryGame": {
+      "rsds": "838664513a87731cb7be6f59c8c431ad01000000",
+      "path": "FactoryGame/Binaries/Win64/FactoryGameSteam-FactoryGame-Win64-Shipping.dll",
+      "sha256": "73b66bb5e23c7c5153febfeca6d768c55f721c968f9e9c486808c03fa6c841a8"
+    },
+    "Slate": {
+      "rsds": "a267a9ab375d74f48bd9b4252340da3b01000000",
+      "path": "Engine/Binaries/Win64/FactoryGameSteam-Slate-Win64-Shipping.dll",
+      "sha256": "0ebb60c1f99533fd10728689dacd67bea1ec182165150457161ecb15e3ab661d"
+    },
+    "Core": {
+      "rsds": "40b77a2a7eb0622cd24fb4d1db0c20b601000000",
+      "path": "Engine/Binaries/Win64/FactoryGameSteam-Core-Win64-Shipping.dll",
+      "sha256": "b6f54b27bffe02cc3ae64a9e5620c921da1074465540eccbf5265d23a0ae9506"
+    },
+    "CoreUObject": {
+      "rsds": "6b9fc17691ff8a0ba85e04948c2f4a8901000000",
+      "path": "Engine/Binaries/Win64/FactoryGameSteam-CoreUObject-Win64-Shipping.dll",
+      "sha256": "58fe848492a7b753566b3df03a7b3a18e78be14330285012133ee2de4c4de058"
+    },
+    "UMG": {
+      "rsds": "7d9f0c07486bd86106ff68bbf58a91ac01000000",
+      "path": "Engine/Binaries/Win64/FactoryGameSteam-UMG-Win64-Shipping.dll",
+      "sha256": "13fd280499f85cd9ed8fe8bc07ae48fd5e2342c5d9bd6688acd3e58b7a0865cb"
+    },
+    "SML": {
+      "rsds": "67e2650b11fa79050ab248b52300165b01000000",
+      "path": "FactoryGame/Mods/SML/Binaries/Win64/FactoryGameSteam-SML-Win64-Shipping.dll",
+      "sha256": "1cbbb0c62e64690f602d8797a018899e7165626ffb82bcafd4b35cfebb2d7192"
+    }
+  },
+  "bindings": {
+    "WorldNetMode": "0x15a1cb0",
+    "ActorWorld": "0x3a8880",
+    "IsGameWorld": "0x15a2030",
+    "IsPaused": "0xd52ac0",
+    "HasBegunPlay": "0x159d770",
+    "SeamlessTravel": "0x15a2050",
+    "GameWorld": "0xacb3c0",
+    "RedrawViewports": "0xadd530",
+    "WorldViewport": "0x15982d0",
+    "AddViewportWidget": "0xb08080",
+    "RemoveViewportWidget": "0xb4be40",
+    "NetDispatch": "0xe1d720",
+    "FirstPlayer": "0x1598250",
+    "IsLocal": "0x10f5010",
+    "WorldNetDriver": "0x38",
+    "ClientConnections": "0x100",
+    "ConnectionActor": "0xb8",
+    "WorldTime": "0x838",
+    "EngineTick": "0x84bd10",
+    "MaxTickRate": "0x829120",
+    "ExecuteFactory": "0x63b7c0",
+    "FactoryTarget": "0x28",
+    "TickFactory": "0x6a8b70",
+    "FactoryParallelFor": "0x626910",
+    "MachineDispatchReturn": "0x6a8e48",
+    "MachineGroupBody": "0x67ac80",
+    "ParallelWorkerCount": "0x6496c0",
+    "FactorySettings": "0x669930",
+    "MaxDelta": "0x38",
+    "MaxSubsteps": "0x3c",
+    "PipeSubsystem": "0x910140",
+    "SimulatePipes": "0x932140",
+    "CircuitSubsystem": "0x72d0b0",
+    "TickCircuits": "0x76d510",
+    "SaveSession": "0x9ae7e0",
+    "SavePending": "0x420",
+    "GetConveyor": "0x78d780",
+    "ConveyorChains": "0x2b8",
+    "ConveyorServerTime": "0x308",
+    "ConveyorClientTime": "0x30c",
+    "ConveyorDebt": "0x310",
+    "ConveyorPending": "0x2e8",
+    "ConveyorQueued": "0x2d8",
+    "ChainHasSegments": "0x1c3600",
+    "RequestChain": "0x79f200",
+    "GetRemoteCallObject": "0x918ec0",
+    "PlayerClass": "0x470250",
+    "LoadingScreenClass": "0x331900",
+    "LoadingScreenText": "0xbcdca0",
+    "SlateDraw": "0x3f790",
+    "TextFromLiteral": "0x190210",
+    "NewObjectParameters": "0x359850",
+    "ConstructObject": "0x380de0",
+    "ObjectFlags": "0x18",
+    "SetWeakObject": "0x38b510",
+    "GetWeakObject": "0x3927c0",
+    "PinWeakObject": "0x39a540",
+    "ReleaseStrongObject": "0x32f990",
+    "TakeWidget": "0x1d2c20",
+    "SetWidgetVisibility": "0x1cea20",
+    "ChatCommand": "0xa4b20",
+    "RemoteCallClass": "0x59070",
+    "SendChat": "0x633f0",
+    "ReceiveChat": "0xbcf00",
+    "HasRemoteMod": "0xa83c0",
+    "SenderOffset": "0x30",
+    "SenderPlayer": "0xa3070"
+  }
+}
