@@ -941,6 +941,10 @@ void Start() {
         WarpSettings::Get().shortcutLabel.c_str(), WarpSettings::Get().renderScene);
 }
 
+}  // namespace
+
+// MSVC includes a checkout-specific hash in RTTI names for anonymous classes.
+namespace FactoryTickWarp {
 class WarpModule final : public native::ModuleInterface {
 public:
     void StartupModule() override { Start(); }
@@ -948,9 +952,10 @@ public:
     static void operator delete(void* pointer) noexcept { unrealFree(pointer); }
 };
 
-}  // namespace
+}  // namespace FactoryTickWarp
 
 extern "C" __declspec(dllexport) native::ModuleInterface* InitializeModule() {
+    using FactoryTickWarp::WarpModule;
     const auto core = native::Module(L"Core");
     if (!core) return nullptr;
     const auto allocate = reinterpret_cast<native::Alloc>(GetProcAddress(core, "?Malloc@FMemory@@SAPEAX_KI@Z"));
