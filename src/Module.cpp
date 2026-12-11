@@ -2,6 +2,7 @@
 #include "Bindings.h"
 #include "MachineGroups.h"
 #include "LoadingScreen.h"
+#include "WarpBudget.h"
 #include "WarpPanel.h"
 #include "WarpSettings.h"
 #include "FactoryModPanelKeys.h"
@@ -33,7 +34,6 @@ constexpr int FullWorldTick = 2;
 constexpr float MaximumStep = 0.033f;
 constexpr double ScreenInterval = 0.20;
 constexpr double ShortcutPollInterval = 0.016;
-constexpr double MaxUnattendedBatch = 0.28;
 constexpr double MaxDispatchDelay = 0.12;
 constexpr double ExtraRateWithStockClients = 1.65;
 constexpr double ExtraCreditLimit = 0.075;
@@ -566,16 +566,6 @@ void ApplyShortcut(void* world) {
     }
 }
 
-double BatchDeadline(double now, bool networked) {
-    if (!run.peers && !run.visible) {
-        // Put most of the wall time into native substeps, even if the regular world frame is expensive.
-        return now + std::clamp(12 * run.previousBaseCost, 0.08, MaxUnattendedBatch);
-    }
-    const double framePeriod = networked ? 1.0 / 30 : 1.0 / 20;
-    const double slice = framePeriod - std::max(0.005, run.previousBaseCost + 0.002);
-    return std::max(now + 0.006, std::min(now + slice, frame.started + framePeriod - 0.002));
-}
-
 void ExecuteFactory(void* tick, float delta, int type, int thread, const void* event) {
     game.originalFactory(tick, delta, type, thread, event);
     if (!OnGameThread() || !run.world || !frame.inEngine || frame.ranFactory ||
@@ -611,7 +601,8 @@ void ExecuteFactory(void* tick, float delta, int type, int thread, const void* e
     if (!pipe || !circuit) return;
 
     const double batchStart = Now();
-    const double deadline = BatchDeadline(batchStart, networked);
+    const double deadline = WarpBudget::Deadline(batchStart, frame.started, run.previousBaseCost,
+        run.substepCost, run.visible, networked, run.peers != 0);
     const double dispatchDeadline = networked && run.peers && run.lastDispatch ?
         run.lastDispatch + MaxDispatchDelay : std::numeric_limits<double>::infinity();
     double now = batchStart;
@@ -634,8 +625,7 @@ void ExecuteFactory(void* tick, float delta, int type, int thread, const void* e
         const int substeps = dt > maxDelta ? 2 : 1;
 
         // The native parallel groups complete before another phase can touch their state.
-        // The small saves finish an entire substep in well under a millisecond.
-        const bool balanceMachines = !run.peers && run.substepCost >= 0.001;
+        const bool balanceMachines = WarpBudget::BalanceMachines(run.substepCost, run.peers != 0);
         MachineGroups::Tick(game.factoryTick, factory, dt, type, balanceMachines);
         const double factoryEnd = Now();
         game.simulatePipes(pipe, dt);

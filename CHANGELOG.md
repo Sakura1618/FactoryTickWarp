@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+- Balance native machine groups on sub-millisecond factory steps when playing alone, including on listen servers without guests.
+- Amortize regular world updates across longer loading-screen batches. The shortcut remains active within each batch. Progress can refresh less often on heavy saves.
+- Round visible warps to the nearest estimated substep and target about 20 FPS without guests. Listen hosts previously targeted 30 FPS even when playing alone.
+- Retain the existing time budget and single substeps when guests join. Keep the native 33 ms step ceiling and the previous machine, conveyor, pipe and power update order.
+
 ## 0.5.4
 
 - Accept Factory Mod Panel 0.1.9 and later. Panel 0.2.0 supports single keys and modifier chords. Panel 0.1.9 offers the F1–F12 selector.

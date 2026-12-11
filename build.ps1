@@ -70,7 +70,7 @@ try {
     $env:FTW_BUILD_VCVARS = $previousVcvars
 }
 
-@{ BuildId = 'SML'; Modules = @{ $mod = $dll } } | ConvertTo-Json |
+[ordered]@{ BuildId = 'SML'; Modules = @{ $mod = $dll } } | ConvertTo-Json |
     Set-Content -LiteralPath (Join-Path $bin "$prefix-Win64-Shipping.modules") -Encoding Ascii
 $descriptor = Join-Path $PSScriptRoot "$mod.uplugin"
 $version = (Get-Content -LiteralPath $descriptor -Raw | ConvertFrom-Json).SemVersion

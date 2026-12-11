@@ -61,6 +61,12 @@
 
 没有访客时，模组可以一次提交两个最长 33 毫秒的原生子步。机器、传送带和管网按原生子步更新，电网每次提交更新一次。对于规模较大的工厂，模组会抽样测量原生机器分组，再优先把耗时较长的分组分发给游戏工作线程。 [Satisfactory Factory Tick 文档](https://docs.ficsit.app/satisfactory-modding/latest/Development/Satisfactory/FactoryTick.html)
 
+独自游玩时（包括没有访客的联机主机），快进会根据近期子步耗时决定是否启用分组调度。加载界面一次批处理的时间预算为 180–480 毫秒，重负载时进度显示刷新会变慢。批内仍会轮询快进快捷键。保留场景渲染时，快进以约 20 帧/秒为目标，按预计子步耗时取整。检测到访客连接或正在加入后，主机恢复原有的联机帧预算和单子步调度。
+
+**如果生产依赖车辆或无人机，请留意世界时间。** 大型存档的加载界面可能让世界计时器和交通变慢。一次大型工厂测试中，加载界面下的世界时间约为现实时间的 0.8 倍，开启保留场景渲染后约为 1 倍。
+
+对比性能时，请用相同存档、画面模式和快进时长。面板显示的额外倍率等于额外工厂秒数除以实际耗时。大型工厂的常规更新可能低于 1 倍速，要了解总模拟速度可以查看 Factory Tick HUD 的实测值。
+
 ## 从源码构建
 
 需要 PowerShell 7、含 Windows SDK 的 Visual Studio 2022 x64 C++ Build Tools，以及已安装 SML 3.12.1 的 Steam CL 523335。仓库随附 Factory Mod Panel 的公开 API 头文件，运行时面板依赖范围为 `>=0.1.9`。
@@ -70,6 +76,8 @@ pwsh -File .\build.ps1 -GameRoot '<Satisfactory 安装目录>'
 ```
 
 构建时按 `profiles/steam-523335.json` 核对 DLL 的 SHA-256，启动时也会在安装原生钩子前检查二进制标识。`dist/` 包含手动安装 ZIP 和用于 Satisfactory Mod Repository 的 Windows 上传包 `FactoryTickWarp.zip`。 [SMR 发布材料](docs/ficsit-app.md)
+
+在 VS 2022 x64 开发者命令提示符中，运行 `cl /std:c++20 /EHsc /W4 /WX tests\WarpBudget.cpp && WarpBudget.exe` 可独立检查单人和联机快进的调度边界。
 
 排查问题时可查看模组目录中的 `FactoryTickWarp.log`，或使用启动参数 `-FactoryTickWarpLog="<路径>"` 指定日志文件。反馈时请附上游戏构建号、SML 版本和相关日志片段。 [反馈问题](https://github.com/Sakura1618/FactoryTickWarp/issues)
 

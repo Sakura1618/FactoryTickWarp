@@ -61,6 +61,12 @@ Warp advances the game's factory simulation for machines, belts, pipes, and powe
 
 When there are no guests, Warp can submit two native substeps of up to 33 ms each. Machines, belts, and pipes still take the native substeps, and power updates once per submission. For larger factories, Warp measures native machine groups and schedules the slower groups earlier on the game's worker threads. [Satisfactory Factory Tick documentation](https://docs.ficsit.app/satisfactory-modding/latest/Development/Satisfactory/FactoryTick.html)
 
+When playing alone, including on a listen server with no guests, Warp uses recent substep timings to decide when to balance machine groups. The loading screen allows 180–480 ms of simulation work per batch. Progress may refresh less often under load. Warp still checks the shortcut during a batch. With the scene visible, Warp targets about 20 FPS and rounds the available time to the nearest estimated substep. Once the host detects a guest joining or connected, it returns to the previous multiplayer frame budget and single substeps.
+
+**If production depends on vehicles or drones, watch the world clock.** On large saves, loading-screen batches can slow travel and world timers. In one large factory test, world time advanced at about 0.8× with the loading screen and about 1× with scene rendering enabled.
+
+For speed comparisons, use the same save, rendering mode, and duration. The panel reports extra factory seconds per elapsed second. Regular factory updates can run below 1× on large saves. Factory Tick HUD can measure the combined simulation rate.
+
 ## Build from source
 
 Use PowerShell 7, Visual Studio 2022 x64 C++ Build Tools with a Windows SDK, and an installed copy of Steam CL 523335 with SML 3.12.1. The repository includes the Factory Mod Panel public API headers. Its runtime dependency range is `>=0.1.9`.
@@ -70,6 +76,8 @@ pwsh -File .\build.ps1 -GameRoot '<Satisfactory install directory>'
 ```
 
 The build checks the installed DLLs against the SHA-256 values in `profiles/steam-523335.json`. At startup the module checks the binary identities before installing its native hooks. `dist/` contains the manual-install ZIP and `FactoryTickWarp.zip`, the Windows-target archive for Satisfactory Mod Repository. [SMR listing and release details](docs/ficsit-app.md)
+
+From a VS 2022 x64 Developer Command Prompt, run `cl /std:c++20 /EHsc /W4 /WX tests\WarpBudget.cpp && WarpBudget.exe` to check solo and multiplayer scheduling boundaries without launching the game.
 
 For troubleshooting, check `FactoryTickWarp.log` in the mod directory. Game launch option `-FactoryTickWarpLog="<path>"` redirects the log. Include the game build, SML version, and relevant log lines when reporting an issue. [Report an issue](https://github.com/Sakura1618/FactoryTickWarp/issues)
 
