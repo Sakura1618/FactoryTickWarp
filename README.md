@@ -4,41 +4,49 @@
 
 [简体中文](README.zh-CN.md) · [Downloads](https://github.com/Sakura1618/FactoryTickWarp/releases) · [Changelog](CHANGELOG.md)
 
-Fast-forward machines, conveyor belts, pipes, and the power grid in Satisfactory. Add a specific amount of factory time or keep the warp running until you stop it. Use the faster loading-screen mode or watch your factory keep working in the live scene.
+Fast-forward machines, conveyor belts, pipes, and the power grid in Satisfactory. Add a specific amount of factory time, or start a continuous warp that you can pause and resume.
 
-![Factory Tick Warp controls in Factory Mod Panel, with one-hour and 24-hour presets](docs/screenshots/warp-controls-en.png)
+![Factory Tick Warp controls and settings in a single Factory Mod Panel page](docs/screenshots/warp-controls-en.png)
 
 ## Install
 
-**Supported setup** · Satisfactory **1.2.5.2 (CL 523335)** on **Steam for Windows x64**, with **SML 3.12.1**. Use this build for single-player or player-hosted multiplayer.
+**Supported setup** · Satisfactory **1.2.5.2 (CL 523335)** on **Steam for Windows x64**, with **SML 3.12.1** and **Factory Mod Panel 0.1.9 or later**. Use this build for single-player or player-hosted multiplayer.
 
-1. Install SML 3.12.1 through Satisfactory Mod Manager. [Satisfactory Mod Manager](https://smm.ficsit.app/)
+1. Install SML 3.12.1 and Factory Mod Panel 0.1.9 or later. Panel 0.2.0 adds direct recording of keyboard shortcuts. [Satisfactory Mod Manager](https://smm.ficsit.app/) · [Factory Mod Panel](https://ficsit.app/mod/FactoryModPanel)
 2. Download `FactoryTickWarp-<version>-Steam-523335.zip` and extract it into `FactoryGame/Mods`. The descriptor should be at `FactoryGame/Mods/FactoryTickWarp/FactoryTickWarp.uplugin`. [GitHub Releases](https://github.com/Sakura1618/FactoryTickWarp/releases)
-3. Load a save. To open the optional controls, install Factory Mod Panel and press **Alt** + `` ` ``. [Factory Mod Panel](https://github.com/Sakura1618/FactoryModPanel)
+3. Load a save and press **Alt** + `` ` `` to open Factory Mod Panel.
 
 To uninstall a manual copy, close the game and remove the `FactoryTickWarp` folder from `FactoryGame/Mods`.
 
 ## Warp in-game
 
-In Factory Mod Panel, open **Factory Tick Warp → Warp controls**. **Warp 1 hour** and **Warp 24 hours** add 60 or 1,440 factory minutes in one click. Use **Timed** with a custom duration or **Continuous** and click **Start warp**. Factory Mod Panel 0.1.7 or later shows the presets side by side. The screenshots use 0.1.8.
+In Factory Mod Panel, open **Factory Tick Warp → Warp controls** and click **Start** to begin the default continuous warp. Switch to **Timed** to enter a custom duration. The **1 hour** and **24 hours** presets add 60 or 1,440 factory minutes in one click. While a warp runs, real time and average extra speed appear side by side.
 
-The default loading screen shows progress, time added, real elapsed time, and average extra speed. Press **F7** with the game focused to stop. Enable **Keep the scene visible** to see the factory and use the panel’s live progress and **Stop** button.
+With the game focused, press **F7** to start a continuous warp. Press it again to pause and return to the scene. Press it once more to resume the same run. During a timed warp, the shortcut stops the run early. The controls page also offers **Pause**, **Resume**, and **Stop**.
+
+Under **Warp settings**, enable **Keep scene rendering** to watch the factory during a warp. The note beneath the checkbox explains why rendering slows while the game advances the factory. The default loading screen displays progress and the current shortcut.
+
+Under that note, click **Warp shortcut** and press a single key or a modifier chord in Panel 0.2.0. **Esc** cancels recording. Panel 0.1.9 offers **F1–F12**.
+
+The control page and loading screen use the effective Factory Mod Panel language, with translations for all 13 bundled languages. Page content updates immediately when the panel language changes. Navigation titles pick up the selected language on the next launch.
 
 ![English timed-warp loading screen showing the added factory time and F7 shortcut](docs/screenshots/warp-loading-en.png)
 
 ### Chat commands
 
-Enter these in the in-game chat as the solo player or the host. Chat commands and **F7** also work with a standalone Warp install.
+Enter these in the in-game chat as the solo player or the host.
 
 | Command | Effect |
 | --- | --- |
 | `/tick warp 10` | Add 10 factory minutes and stop automatically. |
-| `/tick warp 10 visible` | Add 10 factory minutes while keeping the scene visible. |
+| `/tick warp 10 visible` | Add 10 factory minutes with scene rendering enabled for this warp. |
 | `/tick warp forever` | Run continuously. `/tick warp` is shorthand. |
 | `/tick status` | Check the current run. |
 | `/tick stop` | Stop and keep the factory time already added. |
 
 Use a dot for decimals. The minimum timed duration is **0.001 factory minutes**. The target counts the extra simulated time added by the mod. The game also advances factory time during regular world updates. A warp waits while the game is paused or a save is in progress, and ends when you leave the world.
+
+Warp saves its preferences under `[Warp]` in `%LOCALAPPDATA%\FactoryGame\Saved\Config\Windows\FactoryTickWarp.ini`. The defaults are `Shortcut=F7` and `RenderScene=0`. You can edit the file with the game closed or use `-FactoryTickWarpConfig="<path>"` to select a separate file for testing.
 
 ## Multiplayer
 
@@ -55,7 +63,7 @@ When there are no guests, Warp can submit two native substeps of up to 33 ms eac
 
 ## Build from source
 
-Use PowerShell 7, Visual Studio 2022 x64 C++ Build Tools with a Windows SDK, and an installed copy of Steam CL 523335 with SML 3.12.1. The repository includes the optional panel's public API headers.
+Use PowerShell 7, Visual Studio 2022 x64 C++ Build Tools with a Windows SDK, and an installed copy of Steam CL 523335 with SML 3.12.1. The repository includes the Factory Mod Panel public API headers. Its runtime dependency range is `>=0.1.9`.
 
 ```powershell
 pwsh -File .\build.ps1 -GameRoot '<Satisfactory install directory>'
@@ -69,4 +77,4 @@ For troubleshooting, check `FactoryTickWarp.log` in the mod directory. Game laun
 
 Factory Tick Warp source and documentation are available under MIT. The vendored MinHook 1.3.4 sources include separate BSD notices. [MIT License](LICENSE) · [MinHook notices](vendor/minhook/LICENSE.txt)
 
-The MIT-licensed panel headers come from Factory Mod Panel 0.1.8. The screenshots show Satisfactory by Coffee Stain Studios. [Panel header source](https://github.com/Sakura1618/FactoryModPanel/tree/aad13cddb908a978600d0fe4e8bef3460e1e4bef/include) · [Panel license](vendor/FactoryModPanel/LICENSE)
+The bundled headers adapt Factory Mod Panel’s MIT-licensed API for the Steam module. The screenshots show Satisfactory by Coffee Stain Studios. [Panel API source](https://github.com/Sakura1618/FactoryModPanel/tree/v0.2.0/Source/FactoryModPanel/Public) · [Panel license](vendor/FactoryModPanel/LICENSE)

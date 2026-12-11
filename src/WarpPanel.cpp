@@ -1,26 +1,30 @@
 #include "Native.h"
 #include "WarpPanel.h"
+#include "WarpSettings.h"
 #include "FactoryModPanelClient.h"
 #include <algorithm>
 #include <iterator>
 #include <string>
+#include <vector>
 
 namespace WarpPanel {
 namespace {
 
 constexpr char Mod[] = "FactoryTickWarp";
-constexpr char Page[] = "control";
+constexpr char ControlPage[] = "control";
 constexpr double SecondsPerHour = 60 * SecondsPerMinute;
 enum class Notice { None, Duration, Busy, Paused, Unavailable };
 
 const FmpApi* api{};
 const Controls* controls{};
 double nextConnect{}, nextRefresh{};
-bool blocked{}, continuous{};
+bool blocked{}, settingsSaveFailed{};
+bool continuous = true;
 Access lastAccess{};
 bool lastActive{};
 Outcome lastOutcome{};
-Options settings{10 * SecondsPerMinute, false};
+double lastAdded{}, lastElapsed{};
+double durationSeconds = 10 * SecondsPerMinute;
 std::wstring durationText = L"10";
 Notice notice{};
 
@@ -28,87 +32,132 @@ void Block(bool value) {
     if (api && value != blocked && api->set_blocked(Mod, value) == FMP_OK) blocked = value;
 }
 
-const wchar_t* NoticeText() {
+const wchar_t* NoticeText(const WarpText& t) {
     switch (notice) {
-    case Notice::Duration: return L"Enter at least 0.001 factory minutes.";
-    case Notice::Busy: return L"A warp is running or finishing.";
-    case Notice::Paused: return L"Resume the game before starting a warp.";
-    case Notice::Unavailable: return L"Load a game as the host to start a warp.";
+    case Notice::Duration: return t.durationHint;
+    case Notice::Busy: return t.busy;
+    case Notice::Paused: return t.unpauseGame;
+    case Notice::Unavailable: return t.waitingForWorld;
     case Notice::None: return nullptr;
     }
     return nullptr;
 }
 
-void DrawRun(const FmpClient::Form& form, const Snapshot& state) {
-    const auto title = state.paused ? L"Warp paused" : state.saving ? L"Waiting for the save to finish" : L"Warp running";
-    wchar_t detail[140]{}, progress[96]{};
+void DrawRun(const FmpClient::Form& form, const Snapshot& state, const WarpText& t) {
+    const auto* title = state.paused ? t.paused : state.gamePaused ? t.gamePaused : state.saving ? t.saving : t.running;
+    form.Section(title);
+
+    wchar_t amount[128]{}, percent[32]{}, elapsed[96]{}, speed[96]{};
     const double minutes = state.advanced / SecondsPerMinute;
     const double rate = state.advanced / std::max(state.elapsed, 0.001);
-    swprintf_s(detail, L"%.2f real min elapsed · +%.2f× average", state.elapsed / SecondsPerMinute, rate);
     if (state.target > 0) {
         const double ratio = std::clamp(state.advanced / state.target, 0.0, 1.0);
-        swprintf_s(progress, L"%.1f%% · %.3f / %.3f factory min", 100 * ratio, minutes, state.target / SecondsPerMinute);
-        form.Progress(title, ratio, progress, detail);
+        swprintf_s(amount, L"%.3f / %.3f %ls", minutes, state.target / SecondsPerMinute, t.minute);
+        swprintf_s(percent, L"%.1f%%", 100 * ratio);
+        form.Progress(t.factoryAdded, ratio, percent, amount);
     } else {
-        swprintf_s(progress, L"Continuous · %.3f factory min added", minutes);
-        form.Text(progress, detail);
+        swprintf_s(amount, L"%.3f %ls", minutes, t.minute);
+        form.Text(t.factoryAdded, amount);
     }
+
+    swprintf_s(elapsed, L"%.2f %ls", state.elapsed / SecondsPerMinute, t.minute);
+    swprintf_s(speed, L"+%.2f×", rate);
+    const auto elapsedRow = FmpClient::Controls::Text(t.elapsed, elapsed);
+    const auto speedRow = FmpClient::Controls::Text(t.averageSpeed, speed);
+    if (form.Pair(elapsedRow, speedRow) != FMP_OK) {
+        form.Add(elapsedRow);
+        form.Add(speedRow);
+    }
+
+    const auto* key = WarpSettings::Get().shortcutLabel.c_str();
+    wchar_t shortcut[96]{};
+    if (state.target > 0) {
+        swprintf_s(shortcut, L"%ls · %ls", key, t.stop);
+        form.Button("stop", t.timed, t.stop, shortcut);
+    } else {
+        const auto* action = state.paused ? t.resume : t.pause;
+        swprintf_s(shortcut, L"%ls · %ls", key, action);
+        const FmpButton buttons[] = {{"pause", action, 0}, {"stop", t.stop, 0}};
+        if (!form.ButtonRow(t.continuous, buttons, static_cast<uint32_t>(std::size(buttons)), shortcut)) {
+            form.Button("pause", t.continuous, action, shortcut);
+            form.Button("stop", t.controls, t.stop);
+        }
+    }
+
     if (state.limited) {
-        form.Text(L"Multiplayer speed limit", L"A guest does not have Factory Tick Warp. Extra speed is capped at +1.65×.");
+        form.Text(t.multiplayerLimit);
     } else if (state.peers) {
-        swprintf_s(progress, L"Guests with Factory Tick Warp connected · %d", state.peers);
-        form.Text(progress);
+        wchar_t guests[128]{};
+        swprintf_s(guests, L"%ls · %d", t.guests, state.peers);
+        form.Text(guests);
     }
-    form.Button("stop", L"Stop the current warp", L"Stop", L"Keeps the factory time already added. F7 also stops the warp.");
+}
+
+void DrawLaunch(const FmpClient::Form& form, const WarpText& t) {
+    const FmpButton shortcuts[] = {
+        {"warp_1h", t.oneHour, 0},
+        {"warp_24h", t.day, 0},
+    };
+    if (!form.ButtonRow(t.presets, shortcuts, static_cast<uint32_t>(std::size(shortcuts)))) {
+        for (const auto& preset : shortcuts) form.Button(preset.id, preset.text, t.start);
+    }
+
+    const wchar_t* choices[] = {t.timed, t.continuous};
+    if (form.Segmented("mode", t.mode, choices, 2, continuous) != FMP_OK) {
+        form.Choice("mode", t.mode, choices, 2, continuous);
+    }
+    if (continuous) {
+        form.Button("start", t.continuous, t.start);
+    } else {
+        form.Input("duration", t.factoryMinutes, durationText.c_str(), 18, t.durationHint);
+        const auto* key = WarpSettings::Get().shortcutLabel.c_str();
+        wchar_t shortcut[128]{};
+        swprintf_s(shortcut, L"%ls · %ls", key, t.timedShortcutHint);
+        form.Button("start", t.timed, t.start, shortcut, notice == Notice::Duration);
+    }
+
+    if (const auto* feedback = NoticeText(t)) form.Text(feedback);
+}
+
+void DrawSettings(const FmpClient::Form& form, const WarpText& t) {
+    const auto& settings = WarpSettings::Get();
+    form.Section(t.settings);
+    form.Toggle("visible", t.renderScene, settings.renderScene);
+    form.Text(t.renderWarning, t.renderPriority);
+    if (form.Keybind("shortcut", t.shortcut, settings.shortcut, t.shortcutHint) != FMP_OK) {
+        std::vector<const wchar_t*> options(std::begin(WarpSettings::ShortcutKeys), std::end(WarpSettings::ShortcutKeys));
+        const bool preset = settings.shortcut >= VK_F1 && settings.shortcut <= VK_F12;
+        const int selected = preset ? static_cast<int>(settings.shortcut) - VK_F1 : static_cast<int>(options.size());
+        if (!preset) options.push_back(settings.shortcutLabel.c_str());
+        form.Choice("shortcut", t.shortcut, options.data(), static_cast<uint32_t>(options.size()), selected, t.shortcutHint);
+    }
+    if (settingsSaveFailed) form.Text(t.saveFailed);
 }
 
 void Build(void*, const FmpWriter* writer) {
     const FmpClient::Form form(writer);
+    const auto& t = WarpTextForLanguage(writer->language);
     const Snapshot state = controls->status();
     if (state.access != Access::Host) {
-        form.Text(state.access == Access::Guest ? L"Only the host controls warp" : L"Waiting for a loaded world");
-        return;
+        form.Text(state.access == Access::Guest ? t.hostOnly : t.waitingForWorld);
+    } else if (state.active) {
+        DrawRun(form, state, t);
+    } else {
+        DrawLaunch(form, t);
     }
-    if (state.active) {
-        DrawRun(form, state);
-        return;
-    }
+    DrawSettings(form, t);
 
-    const wchar_t* feedback = NoticeText();
-    if (feedback) {
-        form.Text(L"Check warp settings", feedback);
-    } else if (state.lastOutcome != Outcome::None) {
-        wchar_t finished[128]{};
-        swprintf_s(finished, L"Added %.3f factory min in %.2f real min",
-                   state.lastAdvanced / SecondsPerMinute, state.lastElapsed / SecondsPerMinute);
-        form.Text(state.lastOutcome == Outcome::Complete ? L"Last warp complete" : L"Last warp stopped", finished);
+    if (state.access == Access::Host && !state.active && notice == Notice::None && state.lastOutcome != Outcome::None) {
+        wchar_t finished[180]{};
+        swprintf_s(finished, L"+%.3f %ls  ·  %ls %.2f %ls", state.lastAdvanced / SecondsPerMinute, t.minute,
+                   t.elapsed, state.lastElapsed / SecondsPerMinute, t.minute);
+        form.Text(state.lastOutcome == Outcome::Complete ? t.completed : t.stopped, finished);
     }
-
-    form.Toggle("visible", L"Keep the scene visible", settings.visible,
-                L"Turn off to use the fast-forward loading screen.");
-    const FmpButton shortcuts[] = {
-        {"warp_1h", L"Warp 1 hour", 0},
-        {"warp_24h", L"Warp 24 hours", 0},
-    };
-    if (!form.ButtonRow(L"Quick warp", shortcuts, static_cast<uint32_t>(std::size(shortcuts)))) {
-        form.Button(shortcuts[0].id, L"Add 60 factory minutes", shortcuts[0].text);
-        form.Button(shortcuts[1].id, L"Add 1,440 factory minutes", shortcuts[1].text);
-    }
-
-    const wchar_t* choices[] = {L"Timed", L"Continuous"};
-    form.Choice("mode", L"Warp mode", choices, 2, continuous);
-    if (!continuous) form.Input("duration", L"Factory minutes to add", durationText.c_str(), 18,
-                                L"Use a value of at least 0.001.");
-    form.Button("start", L"Advance factory simulation", L"Start warp",
-                settings.visible ? L"Progress and Stop appear on this page." : L"The loading screen shows progress. Press F7 to stop.");
 }
 
 void StartWarp(double duration) {
-    switch (controls->start({duration, settings.visible})) {
-    case StartResult::Started:
-        notice = Notice::None;
-        Block(!settings.visible);
-        break;
+    switch (controls->start({duration, WarpSettings::Get().renderScene})) {
+    case StartResult::Started: notice = Notice::None; break;
     case StartResult::Unavailable: notice = Notice::Unavailable; break;
     case StartResult::Busy: notice = Notice::Busy; break;
     case StartResult::Paused: notice = Notice::Paused; break;
@@ -122,26 +171,45 @@ void Event(void*, const FmpEvent* event) {
         if (duration < 0.001 * SecondsPerMinute) {
             notice = Notice::Duration;
         } else {
-            settings.duration = duration;
+            durationSeconds = duration;
             durationText = event->text;
             notice = Notice::None;
         }
     } else if (id == "mode") {
         continuous = event->value != 0;
         notice = Notice::None;
-    } else if (id == "visible") {
-        settings.visible = event->value != 0;
     } else if (id == "warp_1h") {
         StartWarp(SecondsPerHour);
     } else if (id == "warp_24h") {
         StartWarp(24 * SecondsPerHour);
     } else if (id == "start") {
-        if (continuous || notice != Notice::Duration) StartWarp(continuous ? 0 : settings.duration);
+        if (continuous || notice != Notice::Duration) StartWarp(continuous ? 0 : durationSeconds);
+    } else if (id == "pause") {
+        controls->togglePause();
     } else if (id == "stop") {
         controls->stop();
+    } else if (id == "visible") {
+        const bool enabled = event->value != 0;
+        settingsSaveFailed = !WarpSettings::SetRendering(enabled);
+        if (!settingsSaveFailed) controls->setRendering(enabled);
+    } else if (id == "shortcut") {
+        const auto value = static_cast<uint32_t>(event->value);
+        if (event->type == FMP_CHOICE && value >= std::size(WarpSettings::ShortcutKeys)) return;
+        settingsSaveFailed = !WarpSettings::SetShortcut(event->type == FMP_CHOICE ? VK_F1 + value : value);
+        if (!settingsSaveFailed) controls->shortcutChanged();
     }
 }
 
+}
+
+const WarpText& CurrentText() {
+    return WarpTextForLanguage(api ? api->language() : nullptr);
+}
+
+bool CanUseShortcut(uint32_t chord) {
+    if (!api) return false;
+    if (api->version >= FMP_API_V4 && api->size >= sizeof(FmpApi)) return api->can_use_shortcut(chord) != 0;
+    return !api->is_open();
 }
 
 void Update(const Controls& game, double now, bool screenActive) {
@@ -150,9 +218,10 @@ void Update(const Controls& game, double now, bool screenActive) {
         nextConnect = now + 1;
         const auto* candidate = FmpClient::Find();
         if (!candidate) return;
-        const FmpPage page{sizeof(FmpPage), Mod, Page, Mod, L"Factory Tick Warp",
-                           L"Warp controls", nullptr, 10, 0, nullptr, Build, Event};
         controls = &game;
+        const auto& t = WarpTextForLanguage(candidate->language());
+        const FmpPage page{sizeof(FmpPage), Mod, ControlPage, Mod, t.category, t.controls, nullptr,
+                           10, 0, nullptr, Build, Event};
         if (candidate->register_page(&page) != FMP_OK) return;
         api = candidate;
     }
@@ -160,18 +229,21 @@ void Update(const Controls& game, double now, bool screenActive) {
     if (!api->is_open() || now < nextRefresh) return;
     nextRefresh = now + 0.30;
     const Snapshot state = game.status();
-    if (state.active || state.active != lastActive || state.access != lastAccess || state.lastOutcome != lastOutcome) {
-        api->refresh_page(Mod, Page);
+    if (state.active || state.active != lastActive || state.access != lastAccess ||
+        state.lastOutcome != lastOutcome || state.lastAdvanced != lastAdded || state.lastElapsed != lastElapsed) {
+        api->refresh_page(Mod, ControlPage);
     }
     lastActive = state.active;
     lastAccess = state.access;
     lastOutcome = state.lastOutcome;
+    lastAdded = state.lastAdvanced;
+    lastElapsed = state.lastElapsed;
 }
 
 void Shutdown() {
     if (api && FmpClient::Find() == api) {
         Block(false);
-        api->unregister_page(Mod, Page);
+        api->unregister_page(Mod, ControlPage);
     }
     api = nullptr;
 }

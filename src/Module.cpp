@@ -3,6 +3,8 @@
 #include "MachineGroups.h"
 #include "LoadingScreen.h"
 #include "WarpPanel.h"
+#include "WarpSettings.h"
+#include "FactoryModPanelKeys.h"
 #include <MinHook.h>
 #include <shellapi.h>
 #include <share.h>
@@ -30,7 +32,7 @@ constexpr int RemoteClient = 3;
 constexpr int FullWorldTick = 2;
 constexpr float MaximumStep = 0.033f;
 constexpr double ScreenInterval = 0.20;
-constexpr double StopPollInterval = 0.016;
+constexpr double ShortcutPollInterval = 0.016;
 constexpr double MaxUnattendedBatch = 0.28;
 constexpr double MaxDispatchDelay = 0.12;
 constexpr double ExtraRateWithStockClients = 1.65;
@@ -86,10 +88,11 @@ struct Run {
     void* world{};
     const void* driver{};
     double requested{}, advanced{}, started{}, lastProgress{}, nextScreen{};
+    double pausedAt{}, timePaused{};
     double credit{}, creditAt{}, lastDispatch{}, maxDispatchGap{}, substepCost{};
     double previousBaseCost{0.006}, batchTime{}, factoryTime{}, pipeTime{}, circuitTime{};
     std::uint64_t steps{}, updates{}, batches{}, frames{}, dispatches{}, viewportSkips{}, slateSkips{}, screenDraws{};
-    bool visible{}, paused{}, saving{}, usedFastWithPeers{}, limited{};
+    bool visible{}, gamePaused{}, saving{}, usedFastWithPeers{}, limited{};
     int peers{}, assistedPeers{};
 } run;
 
@@ -122,7 +125,7 @@ LoadingScreen loadingScreen;
 bool screenAvailable{}, screenDue{};
 DWORD gameThread{};
 FILE* logFile{};
-bool hooksStarted{}, stopHeld{};
+bool hooksStarted{}, shortcutHeld{};
 void* currentEngine{};
 native::Free unrealFree{};
 
@@ -172,7 +175,17 @@ void ReplyToHost(void* world, const wchar_t* text) {
     }
 }
 
-bool ShowingWarpScreen() { return run.world && !run.visible && !run.paused; }
+bool ShowingWarpScreen() { return run.world && !run.visible && !run.gamePaused && !run.pausedAt; }
+
+void HideWarpScreen() {
+    loadingScreen.Hide();
+    screenDue = false;
+    run.nextScreen = 0;
+}
+
+double RealElapsed(double now) {
+    return std::max(0.0, (run.pausedAt ? run.pausedAt : now) - run.started - run.timePaused);
+}
 
 double ProgressPercent() {
     return run.requested > 0 ? std::clamp(100 * run.advanced / run.requested, 0.0, 100.0) : 0;
@@ -186,49 +199,49 @@ void FormatProgress(wchar_t (&text)[288], double elapsed) {
         swprintf_s(text, L"Factory warp %.1f%% | %.2f / %.2f factory min | %.2f real min | +%.1f× avg",
             std::min(99.9, ProgressPercent()), minutes, run.requested / SecondsPerMinute, realMinutes, rate);
     } else {
-        swprintf_s(text, L"Factory warp running continuously | %.2f factory min | %.2f real min | +%.1f× avg",
-            minutes, realMinutes, rate);
+        swprintf_s(text, L"Continuous factory warp %ls | %.2f factory min | %.2f real min | +%.1f× avg",
+            run.pausedAt ? L"paused" : L"running", minutes, realMinutes, rate);
     }
 }
 
 void UpdateWarpScreen(double now) {
     if (!ShowingWarpScreen()) {
-        loadingScreen.Hide();
-        screenDue = false;
-        run.nextScreen = 0;
+        HideWarpScreen();
         return;
     }
     if (!screenAvailable || now < run.nextScreen) return;
     run.nextScreen = now + ScreenInterval;
-    const double elapsed = now - run.started;
+    const double elapsed = RealElapsed(now);
     const double minutes = run.advanced / SecondsPerMinute;
     const double realMinutes = elapsed / SecondsPerMinute;
     const double rate = run.advanced / std::max(elapsed, 0.001);
-    const wchar_t* status = run.saving ? L"Saving  ·  F7 stops warp" :
-        (now - run.lastProgress > 2 ? L"Waiting for factory updates  ·  F7 stops warp" : L"F7  Stop warp");
-
-    wchar_t label[448]{};
-    if (run.requested > 0) {
+    const auto& t = WarpPanel::CurrentText();
+    const bool timed = run.requested > 0;
+    const auto* key = WarpSettings::Get().shortcutLabel.c_str();
+    const auto* status = run.saving ? t.saving : now - run.lastProgress > 2 ? t.waitingForFactory : nullptr;
+    wchar_t heading[160]{}, amount[128]{};
+    if (timed) {
         const double percent = std::min(99.9, ProgressPercent());
         constexpr int segments = 20;
         const int filled = static_cast<int>(percent * segments / 100);
         wchar_t bar[segments + 1]{};
         std::fill_n(bar, filled, L'━');
         std::fill(bar + filled, bar + segments, L'─');
-        swprintf_s(label, L"Factory Tick Warp  ·  %.1f%%\n%ls\nFactory time added  %.2f / %.2f min\n"
-            L"Real elapsed  %.2f min    +%.1f× avg\n%ls",
-            percent, bar, minutes, run.requested / SecondsPerMinute, realMinutes, rate, status);
+        swprintf_s(heading, L"%ls  ·  %.1f%%\n%ls", t.category, percent, bar);
+        swprintf_s(amount, L"%.2f / %.2f %ls", minutes, run.requested / SecondsPerMinute, t.minute);
     } else {
-        swprintf_s(label, L"Factory Tick Warp  ·  Running continuously\nFactory time added  %.2f min\n"
-            L"Real elapsed  %.2f min    +%.1f× avg\n%ls",
-            minutes, realMinutes, rate, status);
+        swprintf_s(heading, L"%ls  ·  %ls", t.category, t.continuous);
+        swprintf_s(amount, L"%.2f %ls", minutes, t.minute);
     }
+    wchar_t label[768]{};
+    swprintf_s(label, L"%ls\n%ls  %ls\n%ls  %.2f %ls  ·  +%.1f×\n%ls%ls%ls  ·  %ls\n\n%ls",
+        heading, t.factoryAdded, amount, t.elapsed, realMinutes, t.minute, rate,
+        status ? status : L"", status ? L"\n" : L"", key, timed ? t.stop : t.pause, t.overlayHint);
     if (loadingScreen.Present(run.world, label)) {
         screenDue = true;
     } else {
-        loadingScreen.Hide();
+        HideWarpScreen();
         run.visible = true;
-        screenDue = false;
         Log(L"Warp loading screen could not open. Keeping the scene visible.");
     }
 }
@@ -271,7 +284,7 @@ void UpdatePeers(const void* world, double now) {
 
 void EndRun(const wchar_t* reason, bool sendCompletion = true) {
     if (!run.world) return;
-    const double elapsed = Now() - run.started;
+    const double elapsed = RealElapsed(Now());
     Log(L"end reason=%ls target=%.3f added=%.3f elapsed=%.3f steps=%llu batches=%llu batch_time=%.3f frames=%llu "
         L"dispatches=%llu max_dispatch_gap_ms=%.3f viewport_skips=%llu slate_skips=%llu peers=%d assisted=%d screen_draws=%llu "
         L"updates=%llu scheduled_passes=%llu factory_s=%.3f pipes_s=%.3f circuits_s=%.3f",
@@ -287,9 +300,20 @@ void EndRun(const wchar_t* reason, bool sendCompletion = true) {
         swprintf_s(completion.text, L"Factory warp %ls | +%.2f factory min | %.2f real min",
             finished ? L"complete 100%" : L"stopped", run.advanced / SecondsPerMinute, elapsed / SecondsPerMinute);
     }
-    loadingScreen.Hide();
-    screenDue = false;
+    HideWarpScreen();
     run = {};
+}
+
+void ResyncGuests(void* world) {
+    const auto clients = Connections(world);
+    const void* conveyor = game.conveyorSubsystem(world);
+    if (!clients.Valid() || !conveyor) return;
+    wchar_t signal[96]{};
+    swprintf_s(signal, L"%.*ls%.9g", static_cast<int>(ResyncPrefix.size()), ResyncPrefix.data(),
+        static_cast<double>(Read<float>(conveyor, ABI::ConveyorServerTime)));
+    for (int index = 0; index < clients.count; ++index) {
+        if (void* remote = PeerWithMod(clients.data[index])) Reply(remote, signal);
+    }
 }
 
 void PublishCompletion(void* world) {
@@ -298,18 +322,7 @@ void PublishCompletion(void* world) {
         return;
     }
     ReplyToHost(world, completion.text);
-    if (completion.refreshGuests) {
-        const auto clients = Connections(world);
-        const void* conveyor = game.conveyorSubsystem(world);
-        if (clients.Valid() && conveyor) {
-            wchar_t signal[96]{};
-            swprintf_s(signal, L"%.*ls%.9g", static_cast<int>(ResyncPrefix.size()), ResyncPrefix.data(),
-                static_cast<double>(Read<float>(conveyor, ABI::ConveyorServerTime)));
-            for (int index = 0; index < clients.count; ++index) {
-                if (void* remote = PeerWithMod(clients.data[index])) Reply(remote, signal);
-            }
-        }
-    }
+    if (completion.refreshGuests) ResyncGuests(world);
     completion = {};
 }
 
@@ -381,18 +394,18 @@ WarpPanel::StartResult BeginWarp(void* world, void* player, void* remote, const 
     run.started = run.lastProgress = run.creditAt = Now();
     run.visible = options.visible || !screenAvailable;
     UpdatePeers(world, run.started);
-    stopHeld = (GetAsyncKeyState(VK_F7) & 0x8000) != 0;
     Log(L"start target=%.3f visible=%d net_mode=%d peers=%d assisted=%d world_time=%.3f",
         run.requested, run.visible, game.netMode(world), run.peers, run.assistedPeers,
         Read<double>(world, ABI::WorldTime));
+    const auto* key = WarpSettings::Get().shortcutLabel.c_str();
+    wchar_t starting[192]{};
     if (run.requested > 0) {
-        wchar_t starting[192]{};
-        swprintf_s(starting, L"Factory warp started | Target %.2f factory min | F7 stops",
-            run.requested / SecondsPerMinute);
-        Reply(remote, starting);
+        swprintf_s(starting, L"Factory warp started | Target %.2f factory min | %ls stops",
+            run.requested / SecondsPerMinute, key);
     } else {
-        Reply(remote, L"Continuous factory warp started | F7 stops");
+        swprintf_s(starting, L"Continuous factory warp started | %ls pauses or resumes", key);
     }
+    Reply(remote, starting);
     return StartResult::Started;
 }
 
@@ -417,7 +430,7 @@ void HandleChat(void* remote, const String& command) {
     if (action.empty() || Equal(action, L"status")) {
         wchar_t status[288]{};
         if (run.world == world) {
-            FormatProgress(status, Now() - run.started);
+            FormatProgress(status, RealElapsed(Now()));
             Reply(remote, status);
         } else {
             Reply(remote, L"Factory warp idle. Use /tick warp [minutes or forever] [visible].");
@@ -435,6 +448,7 @@ void HandleChat(void* remote, const String& command) {
         Reply(remote, L"Usage: /tick warp [minutes or forever] [visible]", true);
         return;
     }
+    options.visible = options.visible || WarpSettings::Get().renderScene;
     switch (BeginWarp(world, player, remote, options)) {
     case WarpPanel::StartResult::Busy:
         Reply(remote, L"A factory warp is already running or finishing.", true);
@@ -469,13 +483,14 @@ WarpPanel::Snapshot PanelStatus() {
     }
     if (world && run.world == world) {
         state.active = true;
-        state.paused = run.paused;
+        state.paused = run.pausedAt != 0;
+        state.gamePaused = run.gamePaused;
         state.saving = run.saving;
         state.limited = run.limited;
         state.peers = run.peers;
         state.target = run.requested;
         state.advanced = run.advanced;
-        state.elapsed = Now() - run.started;
+        state.elapsed = RealElapsed(Now());
     }
     if (world && lastRun.world == world) {
         state.lastOutcome = lastRun.outcome;
@@ -496,14 +511,59 @@ void StopFromPanel() {
     if (world && run.world == world && LocalHost(world)) EndRun(L"stopped");
 }
 
-bool StopPressed() {
-    const bool down = (GetAsyncKeyState(VK_F7) & 0x8000) != 0;
-    const bool pressed = down && !stopHeld;
-    stopHeld = down;
+void ToggleContinuousPause() {
+    const double now = Now();
+    if (run.pausedAt) {
+        run.timePaused += now - run.pausedAt;
+        run.pausedAt = 0;
+        run.lastProgress = run.creditAt = now;
+        run.lastDispatch = 0;
+        Log(L"resume added=%.3f elapsed=%.3f", run.advanced, RealElapsed(now));
+    } else {
+        run.pausedAt = now;
+        run.credit = 0;
+        HideWarpScreen();
+        Log(L"pause added=%.3f elapsed=%.3f", run.advanced, RealElapsed(now));
+    }
+}
+
+void TogglePauseFromPanel() {
+    void* world = PanelWorld();
+    if (world && run.world == world && run.requested == 0 && LocalHost(world)) ToggleContinuousPause();
+}
+
+void SetRenderingFromPanel(bool enabled) {
+    if (!run.world || run.world != PanelWorld()) return;
+    run.visible = enabled || !screenAvailable;
+    if (run.visible) HideWarpScreen();
+}
+
+bool KeyDown(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
+
+bool WarpKeyDown() { return KeyDown(WarpSettings::Get().shortcut & 0xff); }
+
+void ResetShortcut() { shortcutHeld = WarpKeyDown(); }
+
+bool ShortcutPressed() {
+    const bool down = WarpKeyDown();
+    const bool pressed = down && !shortcutHeld;
+    shortcutHeld = down;
     if (!pressed) return false;
     DWORD owner{};
     GetWindowThreadProcessId(GetForegroundWindow(), &owner);
-    return owner == GetCurrentProcessId();
+    const uint32_t modifiers = (KeyDown(VK_CONTROL) ? FMP_KEY_CTRL : 0) | (KeyDown(VK_MENU) ? FMP_KEY_ALT : 0) |
+        (KeyDown(VK_SHIFT) ? FMP_KEY_SHIFT : 0) | (KeyDown(VK_LWIN) || KeyDown(VK_RWIN) ? FMP_KEY_WIN : 0);
+    const uint32_t chord = WarpSettings::Get().shortcut;
+    return owner == GetCurrentProcessId() && modifiers == (chord & FmpKeys::Modifiers) && WarpPanel::CanUseShortcut(chord);
+}
+
+void ApplyShortcut(void* world) {
+    if (run.world) {
+        if (run.requested > 0) EndRun(L"stopped");
+        else ToggleContinuousPause();
+    } else if (void* player = LocalHost(world)) {
+        BeginWarp(world, player, RemoteCallObject(player), {0, WarpSettings::Get().renderScene});
+    }
 }
 
 double BatchDeadline(double now, bool networked) {
@@ -525,7 +585,7 @@ void ExecuteFactory(void* tick, float delta, int type, int thread, const void* e
     if (!factory || game.actorWorld(factory) != run.world) return;
     frame.ranFactory = true;
     void* world = run.world;
-    if (run.paused || game.paused(world) || game.seamlessTravel(world)) return;
+    if (run.pausedAt || run.gamePaused || game.paused(world) || game.seamlessTravel(world)) return;
     const void* save = game.saveSession(world);
     run.saving = save && Read<bool>(save, ABI::SavePending);
     if (run.saving) return;
@@ -555,14 +615,14 @@ void ExecuteFactory(void* tick, float delta, int type, int thread, const void* e
     const double dispatchDeadline = networked && run.peers && run.lastDispatch ?
         run.lastDispatch + MaxDispatchDelay : std::numeric_limits<double>::infinity();
     double now = batchStart;
-    double nextStopPoll = frame.started + StopPollInterval;
-    bool stepped = false;
+    double nextShortcutPoll = frame.started + ShortcutPollInterval;
+    bool stepped = false, shortcut = false;
     const wchar_t* endReason = nullptr;
     while (!stepped || now + preferredSubsteps * run.substepCost < deadline) {
         if (now + run.substepCost >= dispatchDeadline) break;
-        if (now >= nextStopPoll) {
-            if (StopPressed()) { endReason = L"stopped"; break; }
-            nextStopPoll = now + StopPollInterval;
+        if (now >= nextShortcutPoll) {
+            if (ShortcutPressed()) { shortcut = true; break; }
+            nextShortcutPoll = now + ShortcutPollInterval;
         }
         // In the visible scene, learn the price of one substep before pairing
         // and keep single updates available for the end of the frame budget.
@@ -607,10 +667,11 @@ void ExecuteFactory(void* tick, float delta, int type, int thread, const void* e
         ++run.batches;
     }
     if (endReason) EndRun(endReason);
+    else if (shortcut) ApplyShortcut(world);
 }
 
 void Dispatch(void* driver, float delta) {
-    if (OnGameThread() && run.world && driver == run.driver) {
+    if (OnGameThread() && run.world && !run.pausedAt && driver == run.driver) {
         const double now = Now();
         if (run.lastDispatch) run.maxDispatchGap = std::max(run.maxDispatchGap, now - run.lastDispatch);
         run.lastDispatch = now;
@@ -713,37 +774,44 @@ void TickEngine(void* engine, float delta, bool idle) {
     if (!OnGameThread() || frame.inEngine) { game.originalEngine(engine, delta, idle); return; }
     currentEngine = engine;
     frame = {Now(), 0, true, false};
+    void* world = game.engineWorld(engine);
+    const bool changedWorld = run.world && (world != run.world || !Authority(world));
+    if (changedWorld) EndRun(L"stopped (world changed)", false);
+    if (ShortcutPressed() && !changedWorld) ApplyShortcut(world);
     if (run.world) {
-        if (StopPressed()) EndRun(L"stopped");
-        void* world = game.engineWorld(engine);
-        if (run.world && (world != run.world || !Authority(world))) EndRun(L"stopped (world changed)", false);
-        if (run.world) {
-            run.paused = game.paused(world);
-            const auto* driver = Read<void*>(world, ABI::WorldNetDriver);
-            if (driver != run.driver) {
-                run.driver = driver;
-                run.lastDispatch = 0;
-            }
-            ++run.frames;
+        run.gamePaused = game.paused(world);
+        const auto* driver = Read<void*>(world, ABI::WorldNetDriver);
+        if (driver != run.driver) {
+            run.driver = driver;
+            run.lastDispatch = 0;
         }
+        if (!run.pausedAt) ++run.frames;
     }
     game.originalEngine(engine, delta, idle);
     frame.inEngine = false;
 
     const double now = Now();
+    world = game.engineWorld(engine);
     if (run.world) {
-        if (game.engineWorld(engine) != run.world) {
+        if (world != run.world) {
             EndRun(L"stopped (world changed)", false);
         } else {
             const double base = std::max(0.0, now - frame.started - frame.addedWork);
             run.previousBaseCost = 0.90 * run.previousBaseCost + 0.10 * base;
+            if (run.pausedAt && run.usedFastWithPeers) {
+                ResyncGuests(world);
+                run.usedFastWithPeers = false;
+            }
         }
     }
     UpdateWarpScreen(now);
-    if (completion.world) PublishCompletion(game.engineWorld(engine));
-    if (refresh.world) RefreshConveyors(game.engineWorld(engine), now);
-    if (lastRun.world && game.engineWorld(engine) != lastRun.world) lastRun = {};
-    static const WarpPanel::Controls panel{PanelStatus, BeginFromPanel, StopFromPanel, ParseMinutes};
+    if (completion.world) PublishCompletion(world);
+    if (refresh.world) RefreshConveyors(world, now);
+    if (lastRun.world && world != lastRun.world) lastRun = {};
+    static const WarpPanel::Controls panel{
+        PanelStatus, BeginFromPanel, StopFromPanel, TogglePauseFromPanel,
+        SetRenderingFromPanel, ResetShortcut, ParseMinutes,
+    };
     WarpPanel::Update(panel, now, ShowingWarpScreen());
 }
 
@@ -791,8 +859,7 @@ bool AddHook(HMODULE image, std::uintptr_t rva, F hook, F& original) {
 
 void Stop() {
     WarpPanel::Shutdown();
-    loadingScreen.Hide();
-    screenDue = false;
+    HideWarpScreen();
     run = {};
     completion = {};
     refresh = {};
@@ -809,6 +876,8 @@ void Stop() {
 void Start() {
     gameThread = GetCurrentThreadId();
     OpenLog();
+    WarpSettings::Load();
+    ResetShortcut();
     const auto engine = native::Module(L"Engine");
     const auto factory = native::Module(L"FactoryGame");
     const auto slate = native::Module(L"Slate");
@@ -868,7 +937,8 @@ void Start() {
         Stop();
         return;
     }
-    Log(L"Factory Tick Warp ready (CL 523335, SML 3.12.1) screen=%d", screenAvailable);
+    Log(L"Factory Tick Warp ready (CL 523335, SML 3.12.1) screen=%d shortcut=%ls render_scene=%d", screenAvailable,
+        WarpSettings::Get().shortcutLabel.c_str(), WarpSettings::Get().renderScene);
 }
 
 class WarpModule final : public native::ModuleInterface {

@@ -28,7 +28,8 @@ foreach ($binding in $profile.bindings.PSObject.Properties) {
 $bindings += '}'
 
 $panel = (Resolve-Path -LiteralPath $PanelInclude).Path
-foreach ($header in 'FactoryModPanel.h','FactoryModPanelClient.h') {
+$headers = 'FactoryModPanel.h','FactoryModPanelClient.h','FactoryModPanelKeys.h'
+foreach ($header in $headers) {
     if (!(Test-Path -LiteralPath (Join-Path $panel $header) -PathType Leaf)) {
         throw "Missing $header in the Factory Mod Panel headers directory: $panel."
     }
@@ -48,14 +49,14 @@ $bin = Join-Path $stage 'Binaries\Win64'
 $dist = Join-Path $PSScriptRoot 'dist'
 New-Item -ItemType Directory -Path $bin,$dist -Force | Out-Null
 $bindings | Set-Content -LiteralPath (Join-Path $work 'Bindings.h') -Encoding Ascii
-Copy-Item -LiteralPath (Join-Path $panel 'FactoryModPanel.h'),(Join-Path $panel 'FactoryModPanelClient.h') -Destination $work
+foreach ($header in $headers) { Copy-Item -LiteralPath (Join-Path $panel $header) -Destination $work }
 
 $compile = @"
 @echo off
 call "%FTW_BUILD_VCVARS%" >nul || exit /b 1
 set "MINHOOK=..\..\vendor\minhook"
 cl /nologo /c /O2 /MT /W4 /I"%MINHOOK%\include" "%MINHOOK%\src\buffer.c" "%MINHOOK%\src\hook.c" "%MINHOOK%\src\trampoline.c" "%MINHOOK%\src\hde\hde64.c" || exit /b 1
-cl /nologo /std:c++20 /utf-8 /EHsc /O2 /MT /W4 /WX /wd4191 /LD /I. /I"%MINHOOK%\include" "..\..\src\Module.cpp" "..\..\src\MachineGroups.cpp" "..\..\src\LoadingScreen.cpp" "..\..\src\WarpPanel.cpp" buffer.obj hook.obj trampoline.obj hde64.obj /link /Brepro /OUT:"package\$mod\Binaries\Win64\$dll" /IMPLIB:"$mod.lib" shell32.lib user32.lib
+cl /nologo /std:c++20 /utf-8 /EHsc /O2 /MT /W4 /WX /wd4191 /LD /I. /I"%MINHOOK%\include" "..\..\src\Module.cpp" "..\..\src\MachineGroups.cpp" "..\..\src\LoadingScreen.cpp" "..\..\src\WarpPanel.cpp" "..\..\src\WarpSettings.cpp" "..\..\src\WarpText.cpp" buffer.obj hook.obj trampoline.obj hde64.obj /link /Brepro /OUT:"package\$mod\Binaries\Win64\$dll" /IMPLIB:"$mod.lib" shell32.lib user32.lib
 "@
 $compile | Set-Content -LiteralPath (Join-Path $work 'compile.cmd') -Encoding Ascii
 $previousVcvars = $env:FTW_BUILD_VCVARS

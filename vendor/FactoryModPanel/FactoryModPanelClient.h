@@ -14,9 +14,10 @@ inline const FmpApi* Find() {
     static_assert(sizeof(address) == sizeof(FmpGetApiFn));
     FmpGetApiFn getApi{};
     std::memcpy(&getApi, &address, sizeof(getApi));
-    const FmpApi* api = getApi(FMP_API_V3);
+    const FmpApi* api = getApi(FMP_API_V4);
+    if (!api) api = getApi(FMP_API_V3);
     if (!api) api = getApi(FMP_API_V2);
-    return api && api->size >= sizeof(FmpApi) ? api : nullptr;
+    return api && api->size >= FMP_API_V3_SIZE ? api : nullptr;
 }
 
 inline bool Chinese(const wchar_t* language) {
@@ -50,6 +51,12 @@ inline FmpRow Button(const char* id, const wchar_t* label, const wchar_t* button
 inline FmpRow Toggle(const char* id, const wchar_t* label, bool enabled, const wchar_t* detail = nullptr) {
     auto row = Row(FMP_TOGGLE, id, label, detail);
     row.value = enabled;
+    return row;
+}
+
+inline FmpRow Keybind(const char* id, const wchar_t* label, uint32_t chord, const wchar_t* detail = nullptr) {
+    auto row = Row(FMP_KEYBIND, id, label, detail);
+    row.value = chord;
     return row;
 }
 
@@ -136,6 +143,10 @@ public:
 
     void Toggle(const char* id, const wchar_t* label, bool enabled, const wchar_t* detail = nullptr) const {
         Add(Controls::Toggle(id, label, enabled, detail));
+    }
+
+    FmpResult Keybind(const char* id, const wchar_t* label, uint32_t chord, const wchar_t* detail = nullptr) const {
+        return Add(Controls::Keybind(id, label, chord, detail));
     }
 
     void Choice(const char* id, const wchar_t* label, const wchar_t* const* choices, uint32_t count,

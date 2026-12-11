@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.5.4
+
+- Accept Factory Mod Panel 0.1.9 and later. Panel 0.2.0 supports single keys and modifier chords. Panel 0.1.9 offers the F1–F12 selector.
+- Show the frame-rate and simulation-speed explanation directly below **Keep scene rendering** and above **Warp shortcut**.
+
+## 0.5.3
+
+- Record single keys and modifier chords on the warp controls page with Factory Mod Panel API v4. Older panels keep the F1–F12 selector. The loading screen and run controls show the saved binding.
+
+## 0.5.2
+
+- Give scene rendering and the shortcut separate rows on the warp controls page.
+
+## 0.5.1
+
+- Put the scene rendering toggle and shortcut selector on the warp controls page alongside presets and live progress.
+- Require Factory Mod Panel 0.1.9 and SML 3.12.1 in the mod descriptor.
+
+## 0.5.0
+
+- Add a segmented warp-mode selector, paired live statistics, and a settings page through Factory Mod Panel, with fallbacks for older panels.
+- Translate the control page, settings, and loading screen into Factory Mod Panel’s 13 bundled languages.
+- Press F7 to start, pause, or resume a continuous warp. Rebind the key in Warp settings. Timed warps can still be stopped with the shortcut.
+- Default to continuous warp with scene rendering off. Save the rendering preference, explain the frame-rate tradeoff in settings, and show where to enable rendering from the loading screen.
+
 ## 0.4.1
 
 - Display Factory Tick Warp controls, loading-screen progress, and chat feedback in English.

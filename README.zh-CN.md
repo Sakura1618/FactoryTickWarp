@@ -4,41 +4,49 @@
 
 [English](README.md) · [下载](https://github.com/Sakura1618/FactoryTickWarp/releases) · [更新记录](CHANGELOG.md)
 
-在《幸福工厂》中加速生产机器、传送带、管网和电网。可以额外推进指定的工厂模拟时间，也可以持续运行到手动停止。快进时可以使用加载界面提高速度，也可以保留场景观察运行效果。
+在《幸福工厂》中加速生产机器、传送带、管网和电网。可以额外推进指定的工厂模拟时间，也可以进行随时暂停和继续的持续快进。
 
-![Factory Mod Panel 中的英文快进面板，含 1 小时和 24 小时预设](docs/screenshots/warp-controls-en.png)
+![快进设置中，渲染帧率提示位于保留场景渲染与快进快捷键之间](docs/screenshots/warp-controls-zh-CN.png)
 
 ## 安装
 
-**支持的环境**为 Steam Windows x64 版《幸福工厂》 **1.2.5.2（CL 523335）**，使用 **SML 3.12.1**。适用于单人和玩家主机联机。
+**支持的环境**为 Steam Windows x64 版《幸福工厂》 **1.2.5.2（CL 523335）**，适用于单人和玩家主机联机。
 
-1. 使用 Satisfactory Mod Manager 安装 SML 3.12.1。 [Satisfactory Mod Manager](https://smm.ficsit.app/)
+1. 安装 **SML 3.12.1** 和 **Factory Mod Panel 0.1.9 或更高版本**。面板 0.2.0 支持直接录入键盘快捷键。 [Satisfactory Mod Manager](https://smm.ficsit.app/) · [Factory Mod Panel](https://ficsit.app/mod/FactoryModPanel)
 2. 下载 `FactoryTickWarp-<version>-Steam-523335.zip`，解压到 `FactoryGame/Mods`。模组描述文件应位于 `FactoryGame/Mods/FactoryTickWarp/FactoryTickWarp.uplugin`。 [GitHub Releases](https://github.com/Sakura1618/FactoryTickWarp/releases)
-3. 载入存档。需要图形界面时，安装 Factory Mod Panel，然后按 **Alt** + `` ` `` 打开面板。 [Factory Mod Panel](https://github.com/Sakura1618/FactoryModPanel)
+3. 载入存档，按 **Alt** + `` ` `` 打开 Factory Mod Panel。
 
 手动卸载时先退出游戏，再移除 `FactoryGame/Mods` 下的 `FactoryTickWarp` 文件夹。
 
 ## 在游戏内使用
 
-在共享面板里打开 **Factory Tick Warp → Warp controls**。**Warp 1 hour** 和 **Warp 24 hours** 分别额外推进 60 或 1,440 个工厂模拟分钟。也可选 **Timed** 输入分钟数，或选 **Continuous** 持续快进，再点击 **Start warp**。从 Factory Mod Panel 0.1.7 起，两个预设按钮并排显示。截图使用 0.1.8，快进界面为英文。
+在共享面板里打开 **工厂快进 → 快进控制**。默认选择**持续**，点击**开始**即可快进。也可以切换到**定时**并输入分钟数。**1 小时**和 **24 小时**预设分别额外推进 60 或 1,440 个工厂模拟分钟。运行时并排显示现实耗时与平均额外速度。
 
-默认加载界面显示进度、额外推进的时间、现实耗时和平均额外速度。游戏窗口有焦点时按 **F7** 可停止。开启 **Keep the scene visible** 可保留场景，并通过面板查看进度或点击 **Stop**。
+游戏窗口有焦点时，按 **F7** 开始持续快进。再次按下可暂停，恢复场景并保留已推进的时间。第三次按下继续同一次快进。定时快进期间按此键会提前停止。也可以在快进控制页点击**暂停**、**继续**或**停止**。
+
+在**快进设置**中开启**保留场景渲染**，即可在快进期间观察工厂。复选框下方会提示，快进时游戏会降低渲染帧率来加快工厂模拟。默认关闭时，加载界面会显示进度和当前快捷键。
+
+提示下方是**快进快捷键**。使用面板 0.2.0 时，点击当前绑定，再按所需单键或组合键即可保存，**Esc** 取消录入。面板 0.1.9 提供 **F1–F12** 列表。
+
+界面和加载提示跟随 Factory Mod Panel 的有效语言，内置与面板一致的 13 种翻译。切换面板语言后，页面内容即时更新。导航标题在下次启动时使用所选语言。
 
 ![英文定时快进加载界面，显示额外推进的工厂时间和 F7 停止快捷键](docs/screenshots/warp-loading-en.png)
 
 ### 聊天命令
 
-由单人玩家或联机主机在游戏聊天框输入。单独安装 Factory Tick Warp 时也可以使用聊天命令和 **F7**。
+由单人玩家或联机主机在游戏聊天框输入。
 
 | 命令 | 效果 |
 | --- | --- |
 | `/tick warp 10` | 额外推进 10 个工厂分钟后自动停止。 |
-| `/tick warp 10 visible` | 额外推进 10 个工厂分钟，并保留场景。 |
+| `/tick warp 10 visible` | 额外推进 10 个工厂分钟，并在本次快进中开启场景渲染。 |
 | `/tick warp forever` | 持续快进，也可简写为 `/tick warp`。 |
 | `/tick status` | 查询当前快进进度。 |
 | `/tick stop` | 停止并保留已推进的工厂时间。 |
 
 小数使用点号，定时快进最短为 **0.001 工厂分钟**。目标时间只统计模组额外推进的部分，常规世界更新也会继续推进生产。暂停游戏或存档期间，快进会等待。离开当前世界会结束快进。
+
+快进设置保存在 `%LOCALAPPDATA%\FactoryGame\Saved\Config\Windows\FactoryTickWarp.ini` 的 `[Warp]` 节下。默认值为 `Shortcut=F7` 和 `RenderScene=0`，可在退出游戏后手动编辑。测试时可用启动参数 `-FactoryTickWarpConfig="<路径>"` 指定独立配置文件。
 
 ## 联机
 
@@ -55,7 +63,7 @@
 
 ## 从源码构建
 
-需要 PowerShell 7、含 Windows SDK 的 Visual Studio 2022 x64 C++ Build Tools，以及已安装 SML 3.12.1 的 Steam CL 523335。仓库内含可选面板所需的公开 API 头文件。
+需要 PowerShell 7、含 Windows SDK 的 Visual Studio 2022 x64 C++ Build Tools，以及已安装 SML 3.12.1 的 Steam CL 523335。仓库随附 Factory Mod Panel 的公开 API 头文件，运行时面板依赖范围为 `>=0.1.9`。
 
 ```powershell
 pwsh -File .\build.ps1 -GameRoot '<Satisfactory 安装目录>'
@@ -69,4 +77,4 @@ pwsh -File .\build.ps1 -GameRoot '<Satisfactory 安装目录>'
 
 Factory Tick Warp 源码和文档采用 MIT 许可证。随附的 MinHook 1.3.4 源码包含独立 BSD 声明。 [MIT 许可证](LICENSE) · [MinHook 声明](vendor/minhook/LICENSE.txt)
 
-面板头文件来自采用 MIT 许可证的 Factory Mod Panel 0.1.8。截图中使用了 Coffee Stain Studios 的《幸福工厂》画面。 [面板头文件来源](https://github.com/Sakura1618/FactoryModPanel/tree/aad13cddb908a978600d0fe4e8bef3460e1e4bef/include) · [面板许可证](vendor/FactoryModPanel/LICENSE)
+随附头文件将 Factory Mod Panel 的 MIT 许可接口适配到 Steam 模块。截图中使用了 Coffee Stain Studios 的《幸福工厂》画面。 [面板接口源码](https://github.com/Sakura1618/FactoryModPanel/tree/v0.2.0/Source/FactoryModPanel/Public) · [面板许可证](vendor/FactoryModPanel/LICENSE)

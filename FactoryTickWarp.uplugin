@@ -1,8 +1,8 @@
 {
   "FileVersion": 3,
   "Version": 0,
-  "VersionName": "0.4.1",
-  "SemVersion": "0.4.1",
+  "VersionName": "0.5.4",
+  "SemVersion": "0.5.4",
   "GameVersion": "523335",
   "FriendlyName": "Factory Tick Warp",
   "Description": "Fast-forward machines, conveyor belts, pipes, and the power grid in solo and player-hosted games.",
@@ -17,6 +17,7 @@
     { "Name": "FactoryTickWarp", "Type": "ClientOnly", "LoadingPhase": "PostEngineInit", "PlatformAllowList": ["Win64"] }
   ],
   "Plugins": [
-    { "Name": "SML", "SemVersion": "3.12.1", "Enabled": true }
+    { "Name": "SML", "SemVersion": "3.12.1", "Enabled": true },
+    { "Name": "FactoryModPanel", "SemVersion": ">=0.1.9", "Enabled": true }
   ]
 }

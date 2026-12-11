@@ -10,8 +10,9 @@ extern "C" {
 #define FMP_API_V1 1u
 #define FMP_API_V2 2u
 #define FMP_API_V3 3u
-#define FMP_GET_API_SYMBOL "FactoryModPanel_GetApi"
+#define FMP_API_V4 4u
 #define FMP_WINDOWS_MODULE L"FactoryGameSteam-FactoryModPanel-Win64-Shipping.dll"
+#define FMP_GET_API_SYMBOL "FactoryModPanel_GetApi"
 
 // All strings are UTF-16 on Windows. IDs use ASCII letters, digits, '.', '_' or '-'.
 typedef enum FmpRowType {
@@ -25,8 +26,14 @@ typedef enum FmpRowType {
     FMP_PROGRESS = 7,               // API v2, read-only value in [0, 1].
     FMP_BUTTON_ROW = 8,             // Panel 0.1.7+, independent buttons on one line.
     FMP_STEPPER = 9,                // API v3, decrement/increment a stepped numeric value.
-    FMP_SEGMENTED = 10              // API v3, two to four directly selectable options.
+    FMP_SEGMENTED = 10,             // API v3, two to four directly selectable options.
+    FMP_KEYBIND = 11                // API v4. Row and event value are a keyboard chord.
 } FmpRowType;
+
+// A Win32 keyboard virtual key in the low byte, combined with these flags.
+typedef enum FmpKeyModifier {
+    FMP_KEY_CTRL = 0x100, FMP_KEY_ALT = 0x200, FMP_KEY_SHIFT = 0x400, FMP_KEY_WIN = 0x800
+} FmpKeyModifier;
 
 typedef enum FmpInputFlags {
     FMP_INPUT_MASKED = 1            // Hide characters on screen and disallow copying.
@@ -114,11 +121,21 @@ typedef struct FmpApi {
     int32_t (*is_open)(void);
     const wchar_t* (*language)(void);  // Effective panel language. Borrowed; read on the game thread.
     FmpResult (*set_blocked)(const char* mod_id, int32_t blocked); // API v2. Release when your full-screen UI closes.
+    // API v4. Game thread only. A polled chord may run in gameplay when no UI owns input.
+    // The shared panel's own shortcut takes precedence.
+    int32_t (*can_use_shortcut)(uint32_t chord);
 } FmpApi;
 
 #define FMP_API_V1_SIZE offsetof(FmpApi, set_blocked)
+#define FMP_API_V3_SIZE offsetof(FmpApi, can_use_shortcut)
 
 typedef const FmpApi* (*FmpGetApiFn)(uint32_t version);
+
+// UBT supplies the import/export declaration for linked Unreal modules.
+#ifdef FACTORYMODPANEL_API
+FACTORYMODPANEL_API
+#endif
+const FmpApi* FactoryModPanel_GetApi(uint32_t version);
 
 #ifdef __cplusplus
 }
