@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Rebuilt the plugin with UnrealBuildTool and Alpakit. The Windows package now contains separate Steam and Epic client modules.
+- Moved /tick to the SML command registry, shortcuts to Slate and the progress screen to the game viewport. Existing settings and the panel's v3 and v4 APIs are supported.
+- Removed manual module loading, Steam-specific offsets, decorated-symbol lookups and the bundled MinHook library. The game now owns all machine group scheduling.
+- Limited solo loading-screen batches to 340 ms to reduce delays in world updates. Performance varies by save. Kept the 33 ms substep ceiling, multiplayer limits and conveyor refresh.
+
 ## 0.6.0
 
 - Balance native machine groups on sub-millisecond factory steps when playing alone, including on listen servers without guests.

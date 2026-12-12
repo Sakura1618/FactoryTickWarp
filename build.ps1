@@ -1,104 +1,139 @@
-#requires -Version 7.0
+#requires -Version 7.2
+[CmdletBinding()]
 param(
-    [string]$GameRoot,
-    [string]$PanelInclude = "$PSScriptRoot\vendor\FactoryModPanel"
+    [Parameter(Mandatory)][string]$Project,
+    [string]$EngineRoot
 )
-
 $ErrorActionPreference = 'Stop'
-if (!$GameRoot) {
-    throw "Specify the Satisfactory install directory with -GameRoot '<path>'."
+$projectFile = (Resolve-Path -LiteralPath $Project).Path
+$starter = Split-Path -Parent $projectFile
+$association = (Get-Content -LiteralPath $projectFile -Raw | ConvertFrom-Json).EngineAssociation
+if ($association -ne '5.6.1-CSS') { throw "Expected a 5.6.1-CSS Starter, found $association" }
+if (!$EngineRoot) {
+    $EngineRoot = (Get-ItemProperty 'HKCU:/SOFTWARE/Epic Games/Unreal Engine/Builds' -ErrorAction SilentlyContinue).$association
 }
-
-$profilePath = Join-Path $PSScriptRoot 'profiles\steam-523335.json'
-$profile = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
-$bindings = @('#pragma once', '#include <cstdint>', 'namespace ABI {')
-foreach ($component in $profile.components.PSObject.Properties) {
-    $file = Join-Path $GameRoot $component.Value.path
-    if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
-        throw "Missing game binary: $file. Use Steam CL 523335 with SML 3.12.1 installed."
-    }
-    if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $component.Value.sha256) {
-        throw "Unsupported game binary: $file. Use Steam CL 523335 with SML 3.12.1."
-    }
-    $bindings += 'inline constexpr char {0}Identity[] = "{1}";' -f $component.Name,$component.Value.rsds
+if (!$EngineRoot) { throw 'Specify -EngineRoot for the Coffee Stain Unreal Engine build.' }
+$engine = (Resolve-Path -LiteralPath $EngineRoot).Path
+$version = Get-Content -LiteralPath (Join-Path $engine 'Engine/Build/Build.version') -Raw | ConvertFrom-Json
+if ("$($version.MajorVersion).$($version.MinorVersion).$($version.PatchVersion)" -ne '5.6.1' -or
+    $version.BranchName -notlike '*5.6.1-CSS*' -or $version.Changelist -lt 87) { throw 'Expected CSS engine 5.6.1 build 87 or newer.' }
+$sml = Get-Content -LiteralPath (Join-Path $starter 'Mods/SML/SML.uplugin') -Raw | ConvertFrom-Json
+$panel = Get-Content -LiteralPath (Join-Path $starter 'Mods/FactoryModPanel/FactoryModPanel.uplugin') -Raw | ConvertFrom-Json
+$wwise = Get-Content -LiteralPath (Join-Path $starter 'Plugins/Wwise/Wwise.uplugin') -Raw | ConvertFrom-Json
+if ($sml.SemVersion -ne '3.12.1') { throw 'Use the SML 3.12.1 Starter.' }
+if ([version]$panel.SemVersion.Split('+')[0] -lt [version]'0.2.0' -or
+    !(Test-Path -LiteralPath (Join-Path $starter 'Mods/FactoryModPanel/Source/FactoryModPanel/Public/FactoryModPanelKeys.h'))) {
+    throw 'Build with the Factory Mod Panel 0.2.0 source and its API v4 headers in Mods/FactoryModPanel.'
 }
-foreach ($binding in $profile.bindings.PSObject.Properties) {
-    $bindings += "inline constexpr std::uintptr_t $($binding.Name) = $($binding.Value);"
-}
-$bindings += '}'
+$plugin = Join-Path $starter 'Mods/FactoryTickWarp'
+$descriptor = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'FactoryTickWarp.uplugin') -Raw | ConvertFrom-Json
+$release = $descriptor.SemVersion
+$batch = Join-Path $engine 'Engine/Build/BatchFiles'
+$work = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot ('.work/build-' + [Guid]::NewGuid().ToString('N')))).FullName
 
-$panel = (Resolve-Path -LiteralPath $PanelInclude).Path
-$headers = 'FactoryModPanel.h','FactoryModPanelClient.h','FactoryModPanelKeys.h'
-foreach ($header in $headers) {
-    if (!(Test-Path -LiteralPath (Join-Path $panel $header) -PathType Leaf)) {
-        throw "Missing $header in the Factory Mod Panel headers directory: $panel."
-    }
-}
-
-$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-if (!(Test-Path -LiteralPath $vswhere -PathType Leaf)) { throw 'Visual Studio x64 C++ Build Tools are required.' }
-$vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-if (!$vs) { throw 'Visual Studio x64 C++ Build Tools are required.' }
-
-$mod = 'FactoryTickWarp'
-$prefix = 'FactoryGameSteam'
-$dll = "$prefix-$mod-Win64-Shipping.dll"
-$work = Join-Path $PSScriptRoot ".work\build-$([Guid]::NewGuid().ToString('N'))"
-$stage = Join-Path $work "package\$mod"
-$bin = Join-Path $stage 'Binaries\Win64'
-$dist = Join-Path $PSScriptRoot 'dist'
-New-Item -ItemType Directory -Path $bin,$dist -Force | Out-Null
-$bindings | Set-Content -LiteralPath (Join-Path $work 'Bindings.h') -Encoding Ascii
-foreach ($header in $headers) { Copy-Item -LiteralPath (Join-Path $panel $header) -Destination $work }
-
-$compile = @"
-@echo off
-call "%FTW_BUILD_VCVARS%" >nul || exit /b 1
-set "MINHOOK=..\..\vendor\minhook"
-cl /nologo /c /O2 /MT /W4 /I"%MINHOOK%\include" "%MINHOOK%\src\buffer.c" "%MINHOOK%\src\hook.c" "%MINHOOK%\src\trampoline.c" "%MINHOOK%\src\hde\hde64.c" || exit /b 1
-cl /nologo /std:c++20 /utf-8 /EHsc /O2 /MT /W4 /WX /wd4191 /LD /I. /I"%MINHOOK%\include" "..\..\src\Module.cpp" "..\..\src\MachineGroups.cpp" "..\..\src\LoadingScreen.cpp" "..\..\src\WarpPanel.cpp" "..\..\src\WarpSettings.cpp" "..\..\src\WarpText.cpp" buffer.obj hook.obj trampoline.obj hde64.obj /link /Brepro /OUT:"package\$mod\Binaries\Win64\$dll" /IMPLIB:"$mod.lib" shell32.lib user32.lib
-"@
-$compile | Set-Content -LiteralPath (Join-Path $work 'compile.cmd') -Encoding Ascii
-$previousVcvars = $env:FTW_BUILD_VCVARS
-Push-Location $work
-try {
-    $env:FTW_BUILD_VCVARS = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
-    & cmd.exe /d /c compile.cmd
-    if ($LASTEXITCODE -ne 0) { throw "Factory Tick Warp compilation failed with exit code $LASTEXITCODE." }
-} finally {
-    Pop-Location
-    $env:FTW_BUILD_VCVARS = $previousVcvars
-}
-
-[ordered]@{ BuildId = 'SML'; Modules = @{ $mod = $dll } } | ConvertTo-Json |
-    Set-Content -LiteralPath (Join-Path $bin "$prefix-Win64-Shipping.modules") -Encoding Ascii
-$descriptor = Join-Path $PSScriptRoot "$mod.uplugin"
-$version = (Get-Content -LiteralPath $descriptor -Raw | ConvertFrom-Json).SemVersion
-Copy-Item -LiteralPath $descriptor,(Join-Path $PSScriptRoot 'LICENSE') -Destination $stage
-Copy-Item -LiteralPath "$PSScriptRoot\vendor\minhook\LICENSE.txt" -Destination "$stage\LICENSE-MinHook.txt"
-Copy-Item -LiteralPath "$PSScriptRoot\vendor\FactoryModPanel\LICENSE" -Destination "$stage\LICENSE-FactoryModPanel.txt"
-
-function New-ModArchive([string]$EntryRoot, [string]$Destination) {
-    $temp = "$Destination.$([Guid]::NewGuid().ToString('N')).tmp"
-    try {
-        $archive = [IO.Compression.ZipFile]::Open($temp, 'Create')
-        try {
-            foreach ($file in Get-ChildItem -LiteralPath $stage -Recurse -File) {
-                $relative = [IO.Path]::GetRelativePath($stage, $file.FullName).Replace('\', '/')
-                [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-                    $archive, $file.FullName, "$EntryRoot/$relative", 'Optimal'
-                ) | Out-Null
-            }
-        } finally {
-            $archive.Dispose()
+function Mount-WarpSource {
+    if ([IO.Path]::GetFullPath($plugin) -eq $PSScriptRoot) { return }
+    $marker = Join-Path $plugin '.factorytickwarp-source'
+    if (Test-Path -LiteralPath $plugin) {
+        if ((Get-Item -LiteralPath $plugin).LinkType -or !(Test-Path -LiteralPath $marker) -or
+            (Get-Content -LiteralPath $marker -Raw).Trim() -ne $PSScriptRoot) {
+            throw "Existing plugin at $plugin. Run its build script in place or choose a separate Starter."
         }
-        [IO.File]::Move($temp, $Destination, $true)
-    } finally {
-        if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp }
+    } else {
+        New-Item -ItemType Directory -Path $plugin | Out-Null
+        Set-Content -LiteralPath $marker -Value $PSScriptRoot
     }
-    Get-FileHash -LiteralPath $Destination -Algorithm SHA256
+    foreach ($dir in 'Source','Config') {
+        $link = Join-Path $plugin $dir
+        $target = Join-Path $PSScriptRoot $dir
+        if (!(Test-Path -LiteralPath $link)) {
+            New-Item -ItemType Junction -Path $link -Target $target | Out-Null
+        } elseif ((Get-Item -LiteralPath $link).LinkTarget -ne $target) {
+            throw "Unexpected plugin source directory $link"
+        }
+    }
+    Copy-Item -LiteralPath "$PSScriptRoot/FactoryTickWarp.uplugin","$PSScriptRoot/LICENSE" -Destination $plugin -Force
 }
 
-New-ModArchive -EntryRoot $mod -Destination (Join-Path $dist "$mod-$version-Steam-523335.zip")
-# SMR extracts this target into the plugin's install directory.
-New-ModArchive -EntryRoot 'Windows' -Destination (Join-Path $dist "$mod.zip")
+function Invoke-WarpBuild([string]$Program, [string[]]$Arguments, [string]$Log) {
+    & (Join-Path $batch $Program) @Arguments 2>&1 | Tee-Object -FilePath (Join-Path $work $Log) | Out-Host
+    if ($LASTEXITCODE) { throw "$Program failed ($LASTEXITCODE). See $work/$Log" }
+}
+
+function Get-WarpInputs {
+    $entries = [ordered]@{}
+    foreach ($name in 'FactoryTickWarp.uplugin','LICENSE','build.ps1','CHANGELOG.md','README.md','README.zh-CN.md','.gitignore') {
+        $entries[$name] = (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $name)).Hash
+    }
+    foreach ($dir in 'Source','Config','tests','tools','docs') {
+        foreach ($file in Get-ChildItem -File -Recurse -LiteralPath (Join-Path $PSScriptRoot $dir) | Sort-Object FullName) {
+            $rel = [IO.Path]::GetRelativePath($PSScriptRoot,$file.FullName).Replace('\','/')
+            if ($rel -notmatch '\.(cpp|h|cs|ini|ps1|md|svg|png)$') { throw "Unexpected source file $rel" }
+            $entries[$rel] = (Get-FileHash -LiteralPath $file.FullName).Hash
+        }
+    }
+    return $entries
+}
+
+# Keep the exact staged content. Only the root directory changes for manual installation.
+function New-WarpManualZip([string]$InputZip, [string]$OutputZip) {
+    $inputArchive = [IO.Compression.ZipFile]::OpenRead($InputZip)
+    try {
+        $outputArchive = [IO.Compression.ZipFile]::Open($OutputZip, 'Create')
+        try {
+            foreach ($file in $inputArchive.Entries) {
+                if (!$file.Name) { continue }
+                $path = $file.FullName.Replace('\','/') -creplace '^Windows/','FactoryTickWarp/'
+                $entry = $outputArchive.CreateEntry($path, 'Optimal')
+                $source = $file.Open()
+                try {
+                    $dest = $entry.Open()
+                    try { $source.CopyTo($dest) } finally { $dest.Dispose() }
+                } finally { $source.Dispose() }
+            }
+        } finally { $outputArchive.Dispose() }
+    } finally { $inputArchive.Dispose() }
+}
+
+$null = [IO.Directory]::CreateDirectory((Join-Path $starter 'Saved'))
+$lock = [IO.File]::Open((Join-Path $starter 'Saved/.factorymodpanel-build.lock'),'OpenOrCreate','ReadWrite','None')
+$previousModulePath = $env:PSModulePath
+try {
+    # UBT calls Windows PowerShell for the Starter's Wwise patch checks.
+    $env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+    $inputs = Get-WarpInputs
+    Mount-WarpSource
+    Invoke-WarpBuild 'Build.bat' @('FactoryEditor','Win64','Development',"-Project=$projectFile",'-WaitMutex') 'editor.log'
+    Invoke-WarpBuild 'RunUAT.bat' @("-ScriptsForProject=$projectFile",'PackagePlugin',"-Project=$projectFile",
+        '-DLCName=FactoryTickWarp','-platform=Win64','-clientconfig=Shipping','-build','-merge','-nodebuginfo',
+        '-nocompileeditor','-installed','-utf8output') 'release.log'
+    $smr = Join-Path $work 'FactoryTickWarp.zip'
+    Copy-Item -LiteralPath (Join-Path $starter 'Saved/ArchivedPlugins/FactoryTickWarp/FactoryTickWarp.zip') -Destination $smr
+    $verified = & "$PSScriptRoot/tools/Verify-Release.ps1" -Archive $smr -PluginRoot $PSScriptRoot
+    $manual = Join-Path $work "FactoryTickWarp-$release-Windows.zip"
+    New-WarpManualZip $smr $manual
+    if ((Get-WarpInputs | ConvertTo-Json -Compress) -cne ($inputs | ConvertTo-Json -Compress)) { throw 'Source changed during the build.' }
+    $sourceZip = Join-Path $work "FactoryTickWarp-$release-source.zip"
+    $archive = [IO.Compression.ZipFile]::Open($sourceZip, 'Create')
+    try {
+        foreach ($name in $inputs.Keys) {
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,(Join-Path $PSScriptRoot $name),$name,'Optimal') | Out-Null
+        }
+    } finally { $archive.Dispose() }
+    $receipt = [ordered]@{
+        Mod='FactoryTickWarp'; Version=$release; GameCL=$descriptor.GameVersion; EngineAssociation=$association
+        EngineBuild=$version; SML=$sml.SemVersion; PanelBuild=$panel.SemVersion; Wwise=$wwise.VersionName
+        Targets=@('FactoryGameSteam','FactoryGameEGS'); Binaries=$verified.Binaries
+        SourceSHA256=(Get-FileHash -LiteralPath $sourceZip).Hash; SourceFiles=$inputs.Count
+        SmrZIP=$verified.SHA256; ManualZIP=(Get-FileHash -LiteralPath $manual).Hash
+    }
+    $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath "$work/build-receipt.json" -Encoding utf8
+    $dist = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot "dist/$release")).FullName
+    Copy-Item -LiteralPath $sourceZip,$smr,$manual,"$work/build-receipt.json" -Destination $dist -Force
+    Copy-Item -LiteralPath $smr,$manual -Destination (Split-Path -Parent $dist) -Force
+    Get-ChildItem -LiteralPath $dist -File | Select-Object Name,Length
+    Write-Host "Build logs: $work"
+} finally {
+    $env:PSModulePath = $previousModulePath
+    $lock.Dispose()
+}

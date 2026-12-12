@@ -4,17 +4,12 @@
 
 namespace WarpBudget {
 
-// A sub-millisecond step can still contain a thousand machines.
-inline bool BalanceMachines(double stepCost, bool hasPeers) {
-    return !hasPeers && stepCost >= 0.00015;
-}
-
 // All durations are wall seconds. Normal solo play can run on a listen host.
 // UpdatePeers counts pending connections as well as fully joined players.
 inline double Deadline(double now, double frameStart, double baseCost, double substepCost,
                        bool visible, bool networked, bool hasPeers) {
     if (!visible && !hasPeers) {
-        return now + std::clamp(24 * baseCost, 0.18, 0.48);
+        return now + std::clamp(24 * baseCost, 0.18, 0.34);
     }
 
     if (!hasPeers) {

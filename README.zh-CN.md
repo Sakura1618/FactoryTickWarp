@@ -10,10 +10,10 @@
 
 ## 安装
 
-**支持的环境**为 Steam Windows x64 版《幸福工厂》 **1.2.5.2（CL 523335）**，适用于单人和玩家主机联机。
+适用于《幸福工厂》**CL 523335** 的 Windows x64 客户端。安装包包含 Steam 和 Epic 各自的游戏模块。Steam 已验证单人和玩家主机联机，Epic 已完成编译和发行包检查。本版不提供专服模块。
 
 1. 安装 **SML 3.12.1** 和 **Factory Mod Panel 0.1.9 或更高版本**。面板 0.2.0 支持直接录入键盘快捷键。 [Satisfactory Mod Manager](https://smm.ficsit.app/) · [Factory Mod Panel](https://ficsit.app/mod/FactoryModPanel)
-2. 下载 `FactoryTickWarp-<version>-Steam-523335.zip`，解压到 `FactoryGame/Mods`。模组描述文件应位于 `FactoryGame/Mods/FactoryTickWarp/FactoryTickWarp.uplugin`。 [GitHub Releases](https://github.com/Sakura1618/FactoryTickWarp/releases)
+2. 手动升级时先关闭游戏，将旧 `FactoryTickWarp` 整个文件夹移到 `Mods` 外。把 `FactoryTickWarp-<version>-Windows.zip` 解压到 `FactoryGame/Mods`，保留两个平台的模块和完整的 `Content` 目录。模组描述文件应位于 `FactoryGame/Mods/FactoryTickWarp/FactoryTickWarp.uplugin`。 [GitHub Releases](https://github.com/Sakura1618/FactoryTickWarp/releases)
 3. 载入存档，按 **Alt** + `` ` `` 打开 Factory Mod Panel。
 
 手动卸载时先退出游戏，再移除 `FactoryGame/Mods` 下的 `FactoryTickWarp` 文件夹。
@@ -30,7 +30,7 @@
 
 界面和加载提示跟随 Factory Mod Panel 的有效语言，内置与面板一致的 13 种翻译。切换面板语言后，页面内容即时更新。导航标题在下次启动时使用所选语言。
 
-![英文定时快进加载界面，显示额外推进的工厂时间和 F7 停止快捷键](docs/screenshots/warp-loading-en.png)
+![持续快进加载界面，显示耗时和 F7 暂停快捷键](docs/screenshots/warp-loading-en.png)
 
 ### 聊天命令
 
@@ -59,30 +59,28 @@
 
 模组额外推进生产机器、传送带、管网及电网模拟。玩家和车辆移动、无人机航行与世界计时器随常规世界更新。实际快进速度取决于工厂规模、硬件和显示模式。加载界面模式暂停 3D 场景绘制，为工厂模拟分配更多时间。
 
-没有访客时，模组可以一次提交两个最长 33 毫秒的原生子步。机器、传送带和管网按原生子步更新，电网每次提交更新一次。对于规模较大的工厂，模组会抽样测量原生机器分组，再优先把耗时较长的分组分发给游戏工作线程。 [Satisfactory Factory Tick 文档](https://docs.ficsit.app/satisfactory-modding/latest/Development/Satisfactory/FactoryTick.html)
+没有访客时，模组可以一次提交两个最长 33 毫秒的原生子步。机器、传送带和管网按原生子步更新，电网每次提交更新一次。机器分组及并行调度由游戏负责。[工厂 Tick 文档](https://docs.ficsit.app/satisfactory-modding/latest/Development/Satisfactory/FactoryTick.html)
 
-独自游玩时（包括没有访客的联机主机），快进会根据近期子步耗时决定是否启用分组调度。加载界面一次批处理的时间预算为 180–480 毫秒，重负载时进度显示刷新会变慢。批内仍会轮询快进快捷键。保留场景渲染时，快进以约 20 帧/秒为目标，按预计子步耗时取整。检测到访客连接或正在加入后，主机恢复原有的联机帧预算和单子步调度。
-
-**如果生产依赖车辆或无人机，请留意世界时间。** 大型存档的加载界面可能让世界计时器和交通变慢。一次大型工厂测试中，加载界面下的世界时间约为现实时间的 0.8 倍，开启保留场景渲染后约为 1 倍。
+独自游玩时，加载界面每批快进的现实时间预算为 180–340 毫秒。Slate 在批次之间处理按键。大存档的进度刷新和按键响应可能较慢。开启**保留场景渲染**时，独自快进以约 20 帧/秒为目标。依赖车辆或无人机运输的工厂需要留意世界时间，长帧可能让交通变慢。
 
 对比性能时，请用相同存档、画面模式和快进时长。面板显示的额外倍率等于额外工厂秒数除以实际耗时。大型工厂的常规更新可能低于 1 倍速，要了解总模拟速度可以查看 Factory Tick HUD 的实测值。
 
 ## 从源码构建
 
-需要 PowerShell 7、含 Windows SDK 的 Visual Studio 2022 x64 C++ Build Tools，以及已安装 SML 3.12.1 的 Steam CL 523335。仓库随附 Factory Mod Panel 的公开 API 头文件，运行时面板依赖范围为 `>=0.1.9`。
+使用 [SML 3.12.1 Starter](https://github.com/satisfactorymodding/SatisfactoryModLoader/releases/tag/v3.12.1)、Coffee Stain **5.6.1-css-87** 引擎、Wwise **2025.1.6.9117**、VS 2022 C++ 工具、Windows SDK 和 PowerShell 7.2 或更高版本。将 [Factory Mod Panel 0.2.0 源码](https://github.com/Sakura1618/FactoryModPanel/tree/v0.2.0) 放入 Starter 的 `Mods/FactoryModPanel`，供 UBT 链接并提供 v4 头文件。运行时也兼容面板 0.1.9 的 v3 API。构建前请关闭编辑器。[开发环境说明](https://docs.ficsit.app/satisfactory-modding/latest/Development/BeginnersGuide/dependencies.html)
 
 ```powershell
-pwsh -File .\build.ps1 -GameRoot '<Satisfactory 安装目录>'
+pwsh -File .\build.ps1 -Project 'D:\Modding\Starter\FactoryGame.uproject' -EngineRoot 'D:\Modding\CSS-87'
 ```
 
-构建时按 `profiles/steam-523335.json` 核对 DLL 的 SHA-256，启动时也会在安装原生钩子前检查二进制标识。`dist/` 包含手动安装 ZIP 和用于 Satisfactory Mod Repository 的 Windows 上传包 `FactoryTickWarp.zip`。 [SMR 发布材料](docs/ficsit-app.md)
+脚本把本仓库的 `Source` 和 `Config` 挂到 `Mods/FactoryTickWarp`，也支持直接在该目录中构建。编译 FactoryEditor 后调用 Alpakit 的 `PackagePlugin -merge`，并核对两个平台的模块清单、导入表及资源容器。手动安装包、SMR 用的 `FactoryTickWarp.zip`、源码快照与哈希清单位于 `dist/<版本>/`。[发布检查](docs/ficsit-app.md) · [Alpakit 发布目标](https://docs.ficsit.app/satisfactory-modding/latest/Development/BeginnersGuide/ReleaseMod.html)
 
-在 VS 2022 x64 开发者命令提示符中，运行 `cl /std:c++20 /EHsc /W4 /WX tests\WarpBudget.cpp && WarpBudget.exe` 可独立检查单人和联机快进的调度边界。
+插件使用 UE 标准模块入口，由 SML 注册工厂更新和访客刷新回调。[Access Transformers](https://docs.ficsit.app/satisfactory-modding/latest/Development/ModLoader/AccessTransformers.html) 在编译期为管网更新和传送带刷新助手声明友元访问。快捷键由 Slate 处理，进度显示使用游戏原生的 UMG 加载界面。
 
-排查问题时可查看模组目录中的 `FactoryTickWarp.log`，或使用启动参数 `-FactoryTickWarpLog="<路径>"` 指定日志文件。反馈时请附上游戏构建号、SML 版本和相关日志片段。 [反馈问题](https://github.com/Sakura1618/FactoryTickWarp/issues)
+在编辑器运行 `Automation RunTests FactoryTickWarp.Timing` 可检查步长和定时尾步。在 VS 2022 x64 开发者命令提示符运行 `cl /std:c++20 /EHsc /W4 /WX tests\WarpBudget.cpp && WarpBudget.exe` 可单独检查帧预算。
+
+在游戏日志中搜索 `LogFactoryTickWarp`，也可用 `-FactoryTickWarpLog="<路径>"` 输出独立诊断日志。反馈时请附游戏 CL、SML 版本和相关日志片段。[反馈问题](https://github.com/Sakura1618/FactoryTickWarp/issues)
 
 ## 许可证和致谢
 
-Factory Tick Warp 源码和文档采用 MIT 许可证。随附的 MinHook 1.3.4 源码包含独立 BSD 声明。 [MIT 许可证](LICENSE) · [MinHook 声明](vendor/minhook/LICENSE.txt)
-
-随附头文件将 Factory Mod Panel 的 MIT 许可接口适配到 Steam 模块。截图中使用了 Coffee Stain Studios 的《幸福工厂》画面。 [面板接口源码](https://github.com/Sakura1618/FactoryModPanel/tree/v0.2.0/Source/FactoryModPanel/Public) · [面板许可证](vendor/FactoryModPanel/LICENSE)
+[MIT 许可证](LICENSE) · [Factory Mod Panel 接口源码](https://github.com/Sakura1618/FactoryModPanel/tree/v0.2.0/Source/FactoryModPanel/Public)。截图中使用了 Coffee Stain Studios 的《幸福工厂》画面。

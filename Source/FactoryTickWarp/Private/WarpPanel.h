@@ -32,7 +32,6 @@ struct Controls {
     void (*stop)();
     void (*togglePause)();
     void (*setRendering)(bool enabled);
-    void (*shortcutChanged)();
     double (*parseMinutes)(std::wstring_view input);
 };
 

@@ -1,4 +1,3 @@
-#include "Native.h"
 #include "WarpPanel.h"
 #include "WarpSettings.h"
 #include "FactoryModPanelClient.h"
@@ -126,8 +125,8 @@ void DrawSettings(const FmpClient::Form& form, const WarpText& t) {
     form.Text(t.renderWarning, t.renderPriority);
     if (form.Keybind("shortcut", t.shortcut, settings.shortcut, t.shortcutHint) != FMP_OK) {
         std::vector<const wchar_t*> options(std::begin(WarpSettings::ShortcutKeys), std::end(WarpSettings::ShortcutKeys));
-        const bool preset = settings.shortcut >= VK_F1 && settings.shortcut <= VK_F12;
-        const int selected = preset ? static_cast<int>(settings.shortcut) - VK_F1 : static_cast<int>(options.size());
+        const bool preset = settings.shortcut >= 0x70u && settings.shortcut <= 0x7bu;
+        const int selected = preset ? static_cast<int>(settings.shortcut) - 0x70u : static_cast<int>(options.size());
         if (!preset) options.push_back(settings.shortcutLabel.c_str());
         form.Choice("shortcut", t.shortcut, options.data(), static_cast<uint32_t>(options.size()), selected, t.shortcutHint);
     }
@@ -195,8 +194,7 @@ void Event(void*, const FmpEvent* event) {
     } else if (id == "shortcut") {
         const auto value = static_cast<uint32_t>(event->value);
         if (event->type == FMP_CHOICE && value >= std::size(WarpSettings::ShortcutKeys)) return;
-        settingsSaveFailed = !WarpSettings::SetShortcut(event->type == FMP_CHOICE ? VK_F1 + value : value);
-        if (!settingsSaveFailed) controls->shortcutChanged();
+        settingsSaveFailed = !WarpSettings::SetShortcut(event->type == FMP_CHOICE ? 0x70u + value : value);
     }
 }
 

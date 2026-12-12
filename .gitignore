@@ -17,6 +17,8 @@
 *.zip
 *.smod
 *.ini
+!Config/Alpakit.ini
+!Config/AccessTransformers.ini
 .env
 .env.*
 *.pem
