@@ -1,5 +1,9 @@
 # Rebuilding and checking Factory Tick Warp 0.7.0
 
+[Measured performance](Performance.md) · [中文实测](Performance.zh-CN.md) · [Source at v0.7.0](https://github.com/Sakura1618/FactoryTickWarp/tree/v0.7.0)
+
+The original release was compiled against Factory Mod Panel 0.2.0. Use that version for a byte comparison. The runtime minimum is 0.1.9. The updated guide and screenshots use Panel 0.3.1 and the original, unchanged Warp 0.7.0 Steam DLL.
+
 ## Toolchain
 
 - SML 3.12.1 Starter at `0170e5feece4bebcb4baa2ec4806587300160285`
@@ -27,6 +31,8 @@ pwsh -File .\tools\Verify-Release.ps1 -Archive .\dist\0.7.0\FactoryTickWarp.zip
 Run `Automation RunTests FactoryTickWarp.Timing` in the editor and confirm the test name and successful result in the automation report. In a separate game profile, load copies of a small and a large save, allow streaming to settle, and time identical durations with rendering off and on. Record the game version, native substeps, updates, frame and CPU samples, and inventory, conveyor, power and fluid state in saves written before and after a run.
 
 Verify the command and panel controls, pause, resume, stop, input focus, persistence after restart and leaving the world. Exercise joins and disconnects on a listen server, both with and without Warp on the guest. The networked fallback uses one substep per update. Guests without Warp have a separate rate limit.
+
+For the Workbench test, pin the **Quick warp** row on Panel 0.3.1 and reopen the same save copy for each trial. Start the one-hour button from the Workbench. Check for an automatic completion, exactly 3,600 extra seconds, 109,091 substeps at 33 ms and restored scene drawing. Record the wall time from the Warp log. For a Slomo comparison restore global dilation to 1 before using Warp, and compare the same conveyor clock over real time in every condition. [Measurement data](Measurements.md)
 
 A successful local build, scan or smoke test alone does not establish SMR approval. Verify the public release, platform files, dependencies and download hashes separately.
 
