@@ -14,7 +14,7 @@
 
 ## 先试一次短快进
 
-1. 在 [Satisfactory Mod Manager](https://smm.ficsit.app/) 安装 **Factory Tick Warp**。需要 **SML 3.12.1** 和 **[Factory Mod Panel](https://ficsit.app/mod/FactoryModPanel) 0.1.9 或更高版本**。使用图中的工作台，请选择面板 **0.3.1 或更新版本**。
+1. 在 [Satisfactory Mod Manager](https://smm.ficsit.app/) 安装 **Factory Tick Warp**。需要 **SML 3.12.1** 和 **[Factory Mod Panel](https://ficsit.app/mod/FactoryModPanel) 0.3.2 或更高版本**。
 2. 进入存档，先确认进料、燃料和输出空间充足。在**聊天框**输入 `/tick warp 10`，额外推进 10 个工厂分钟，到点自动结束。
 3. 想精确指定时间，按 <kbd>Alt</kbd> + <kbd>&#96;</kbd>（反引号），打开「工厂快进 → 快进控制」。可直接点「1 小时」「24 小时」，也可选「定时」并输入分钟数。无需先启用控制台作弊。
 
@@ -27,7 +27,7 @@
 
 [**获取 Factory Mod Panel**](https://ficsit.app/mod/FactoryModPanel) · [面板中文指南](https://github.com/Sakura1618/FactoryModPanel/blob/main/README.zh-CN.md)
 
-在面板 0.3.1 或更新版本里，点「快速预设」「快进模式」「保留场景渲染」「快进快捷键」旁的书签，再按 **Ctrl + Home** 返回工作台。1 小时和 24 小时两个按钮共用一个书签。以后点工作台里的「1 小时」就能直接启动。想再省一步，点左下角齿轮，开启「快捷键直达工作台」。
+在面板里，点「快速预设」「快进模式」「保留场景渲染」「快进快捷键」旁的书签，再按 **Ctrl + Home** 返回工作台。1 小时和 24 小时两个按钮共用一个书签。以后点工作台里的「1 小时」就能直接启动。想再省一步，点左下角齿轮，开启「快捷键直达工作台」。
 
 按 **Ctrl + F** 搜索其他模组的设置，用 **Ctrl + P** 固定结果。比如把 Smart! 的 HUD 设置、AutoSort 的配置入口和快进放在一起。它们都是可选模组。某个启动控件在快进期间暂时不可用时，回到「快进控制」即可查看当前的暂停、继续或停止操作。
 
@@ -69,7 +69,7 @@
 
 最小输入为 **0.001 工厂分钟**，小数点使用英文句点。定时目标只计算额外推进量，游戏常规工厂更新仍可以同时发生。
 
-面板 0.2.0 起可点击「快进快捷键」录入单键或组合键，按 **Esc** 取消。面板 0.1.9 提供 F1–F12 下拉选项。打开面板和启动快进各用一个按键，请分别绑定。控制页和加载界面跟随面板的 13 种语言，侧栏名称在重启后更新。
+在面板中点击「快进快捷键」录入单键或组合键，按 **Esc** 取消。打开面板和启动快进各用一个按键，请分别绑定。控制页和加载界面跟随面板的 13 种语言，侧栏名称在重启后更新。
 
 配置保存在 `%LOCALAPPDATA%\FactoryGame\Saved\Config\Windows\FactoryTickWarp.ini` 的 `[Warp]` 节下，默认值为 `Shortcut=F7` 和 `RenderScene=0`。退出游戏后可以手动编辑，或通过 `-FactoryTickWarpConfig="<路径>"` 选择独立测试配置。
 
@@ -77,13 +77,13 @@
 
 - **单人或玩家主机**　由房主控制快进。安装 SML 的访客可以装或不装 Warp。访客正在加入或未安装 Warp 时，额外倍率上限约为 **+1.65×**。仅当常规工厂速度保持 1 倍时，合计才约为 2.65 倍。
 - **所有访客与房主使用相同 Warp 版本**　可使用完整联机快进预算。传送带画面可能暂时落后，快进结束后通过游戏原有联机连接追同步。两种配置都经过 Steam 本机双客户端验证，未做公网实测。
-- **Windows x64 · CL 523335**　包内有 Steam 和 Epic 各自的客户端模块。实机验证使用 Steam。Epic 完成编译和包检查，当前不支持专用服务器。
+- **Windows x64 · CL 588266+**　包内有 Steam 和 Epic 各自的客户端模块。本版核验使用 Steam 1.2.5.3（CL 588266）。上文计时来自 0.7.0。Epic 完成编译和包检查，当前不支持专用服务器。
 
-手动安装时先关闭游戏，将旧版整个插件目录移到 `Mods` 外备份。把 [FactoryTickWarp-0.7.0-Windows.zip](https://github.com/Sakura1618/FactoryTickWarp/releases/download/v0.7.0/FactoryTickWarp-0.7.0-Windows.zip) 解压到 `FactoryGame/Mods`，保留两个平台的模块和完整的 `Content` 目录。确认存在 `FactoryGame/Mods/FactoryTickWarp/FactoryTickWarp.uplugin`。另装 [Factory Mod Panel](https://github.com/Sakura1618/FactoryModPanel/releases) 时，将面板包 `Windows/` 内的内容放入 `FactoryGame/Mods/FactoryModPanel/`。卸载 Warp 时，关闭游戏后移出其目录即可。
+手动安装时先关闭游戏，将旧版整个插件目录移到 `Mods` 外备份。把 [FactoryTickWarp-0.7.1-Windows.zip](https://github.com/Sakura1618/FactoryTickWarp/releases/download/v0.7.1/FactoryTickWarp-0.7.1-Windows.zip) 解压到 `FactoryGame/Mods`，保留两个平台的模块和完整的 `Content` 目录。确认存在 `FactoryGame/Mods/FactoryTickWarp/FactoryTickWarp.uplugin`。另装 [Factory Mod Panel](https://github.com/Sakura1618/FactoryModPanel/releases) 时，将面板包 `Windows/` 内的内容放入 `FactoryGame/Mods/FactoryModPanel/`。卸载 Warp 时，关闭游戏后移出其目录即可。
 
 ## 从源码构建
 
-使用 [SML 3.12.1 Starter](https://github.com/satisfactorymodding/SatisfactoryModLoader/releases/tag/v3.12.1)、Coffee Stain **5.6.1-css-87** 引擎、Wwise **2025.1.6.9117**、VS 2022 C++ 工具、Windows SDK 和 PowerShell 7.2 或更高版本。复建 0.7.0 发行包时，将 [Factory Mod Panel 0.2.0 源码](https://github.com/Sakura1618/FactoryModPanel/tree/v0.2.0) 放入 Starter 的 `Mods/FactoryModPanel`，供 UBT 链接并提供 v4 头文件。运行时也兼容面板 0.1.9 的 v3 API。构建前请关闭编辑器。[开发环境说明](https://docs.ficsit.app/satisfactory-modding/latest/Development/BeginnersGuide/dependencies.html)
+使用 [SML 3.12.1 Starter](https://github.com/satisfactorymodding/SatisfactoryModLoader/releases/tag/v3.12.1)、Coffee Stain **5.6.1-css-87** 引擎、Wwise **2025.1.6.9117**、VS 2022 C++ 工具、Windows SDK 和 PowerShell 7.2 或更高版本。复建 0.7.1 发行包时，将 [Factory Mod Panel 0.3.2 源码](https://github.com/Sakura1618/FactoryModPanel/tree/v0.3.2) 放入 Starter 的 `Mods/FactoryModPanel`，供 UBT 链接并提供 v4 头文件。构建前请关闭编辑器。[开发环境说明](https://docs.ficsit.app/satisfactory-modding/latest/Development/BeginnersGuide/dependencies.html)
 
 ```powershell
 pwsh -File .\build.ps1 -Project 'D:\Modding\Starter\FactoryGame.uproject' -EngineRoot 'D:\Modding\CSS-87'
@@ -99,4 +99,4 @@ pwsh -File .\build.ps1 -Project 'D:\Modding\Starter\FactoryGame.uproject' -Engin
 
 ## 许可证和致谢
 
-[MIT 许可证](LICENSE) · [Factory Mod Panel 接口源码](https://github.com/Sakura1618/FactoryModPanel/tree/v0.2.0/Source/FactoryModPanel/Public)。截图中使用了 Coffee Stain Studios 的《幸福工厂》画面。
+[MIT 许可证](LICENSE) · [Factory Mod Panel 接口源码](https://github.com/Sakura1618/FactoryModPanel/tree/v0.3.2/Source/FactoryModPanel/Public)。截图中使用了 Coffee Stain Studios 的《幸福工厂》画面。

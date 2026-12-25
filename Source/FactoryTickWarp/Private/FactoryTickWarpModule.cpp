@@ -518,7 +518,7 @@ public:
             if (World == Run.World.Get() || World == Last.World.Get() || World == Refresh.World.Get() ||
                 World == CommandWorld.Get()) ClearWorld();
         });
-        Note(TEXT("Factory Tick Warp 0.7.0 ready (SML native module)"));
+        Note(TEXT("Factory Tick Warp 0.7.1 ready (SML native module)"));
 #endif
     }
 

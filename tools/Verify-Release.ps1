@@ -39,7 +39,7 @@ try {
         if ($ref.Count -ne 1 -or !$ref[0].Enabled -or $ref[0].Optional -or
             ($dep -eq 'Wwise' -and !$ref[0].BasePlugin) -or
             ($dep -eq 'SML' -and $ref[0].SemVersion -ne '3.12.1') -or
-            ($dep -eq 'FactoryModPanel' -and $ref[0].SemVersion -ne '>=0.1.9')) { throw "Invalid dependency $dep" }
+            ($dep -eq 'FactoryModPanel' -and $ref[0].SemVersion -ne '>=0.3.2')) { throw "Invalid dependency $dep" }
     }
     $binaries = [ordered]@{}
     $base = 'Windows/Binaries/Win64'

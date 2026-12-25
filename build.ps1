@@ -5,6 +5,15 @@ param(
     [string]$EngineRoot
 )
 $ErrorActionPreference = 'Stop'
+# When building inside this lab, never compile against a stale game or overwrite a past release.
+$labGuard = Join-Path $PSScriptRoot '../LabRuntime/latest.py'
+$labDev = Test-Path -LiteralPath $labGuard -PathType Leaf
+if ($labDev) {
+    $check = & python -B -X utf8 $labGuard --online --projects
+    if ($LASTEXITCODE -or !$check) { throw 'Current public game build could not be confirmed.' }
+    $activeCL = ($check | ConvertFrom-Json).cl
+    $labOutput = Join-Path $PSScriptRoot ".work/current/$activeCL"
+}
 $projectFile = (Resolve-Path -LiteralPath $Project).Path
 $starter = Split-Path -Parent $projectFile
 $association = (Get-Content -LiteralPath $projectFile -Raw | ConvertFrom-Json).EngineAssociation
@@ -21,9 +30,9 @@ $sml = Get-Content -LiteralPath (Join-Path $starter 'Mods/SML/SML.uplugin') -Raw
 $panel = Get-Content -LiteralPath (Join-Path $starter 'Mods/FactoryModPanel/FactoryModPanel.uplugin') -Raw | ConvertFrom-Json
 $wwise = Get-Content -LiteralPath (Join-Path $starter 'Plugins/Wwise/Wwise.uplugin') -Raw | ConvertFrom-Json
 if ($sml.SemVersion -ne '3.12.1') { throw 'Use the SML 3.12.1 Starter.' }
-if ([version]$panel.SemVersion.Split('+')[0] -lt [version]'0.2.0' -or
+if ([version]$panel.SemVersion.Split('+')[0] -lt [version]'0.3.2' -or
     !(Test-Path -LiteralPath (Join-Path $starter 'Mods/FactoryModPanel/Source/FactoryModPanel/Public/FactoryModPanelKeys.h'))) {
-    throw 'Build with the Factory Mod Panel 0.2.0 source and its API v4 headers in Mods/FactoryModPanel.'
+    throw 'Build with the Factory Mod Panel 0.3.2 source and its API v4 headers in Mods/FactoryModPanel.'
 }
 $plugin = Join-Path $starter 'Mods/FactoryTickWarp'
 $descriptor = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'FactoryTickWarp.uplugin') -Raw | ConvertFrom-Json
@@ -121,14 +130,15 @@ try {
         }
     } finally { $archive.Dispose() }
     $receipt = [ordered]@{
-        Mod='FactoryTickWarp'; Version=$release; GameCL=$descriptor.GameVersion; EngineAssociation=$association
+        Mod='FactoryTickWarp'; Version=$release; GameCL=$descriptor.GameVersion.TrimStart('>','='); GameVersion=$descriptor.GameVersion; EngineAssociation=$association
         EngineBuild=$version; SML=$sml.SemVersion; PanelBuild=$panel.SemVersion; Wwise=$wwise.VersionName
         Targets=@('FactoryGameSteam','FactoryGameEGS'); Binaries=$verified.Binaries
         SourceSHA256=(Get-FileHash -LiteralPath $sourceZip).Hash; SourceFiles=$inputs.Count
         SmrZIP=$verified.SHA256; ManualZIP=(Get-FileHash -LiteralPath $manual).Hash
     }
     $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath "$work/build-receipt.json" -Encoding utf8
-    $dist = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot "dist/$release")).FullName
+    $dest = if ($labDev) { Join-Path $labOutput $release } else { Join-Path $PSScriptRoot "dist/$release" }
+    $dist = [IO.Directory]::CreateDirectory($dest).FullName
     Copy-Item -LiteralPath $sourceZip,$smr,$manual,"$work/build-receipt.json" -Destination $dist -Force
     Copy-Item -LiteralPath $smr,$manual -Destination (Split-Path -Parent $dist) -Force
     Get-ChildItem -LiteralPath $dist -File | Select-Object Name,Length

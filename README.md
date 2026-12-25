@@ -14,7 +14,7 @@ You decide how much of the wait to keep. Warp advances machines, belts, pipes an
 
 ## Start with a short run
 
-1. Install **Factory Tick Warp** through [Satisfactory Mod Manager](https://smm.ficsit.app/). It requires **SML 3.12.1** and **[Factory Mod Panel](https://ficsit.app/mod/FactoryModPanel) 0.1.9 or newer**. Choose **Panel 0.3.1+** for the Workbench shown here.
+1. Install **Factory Tick Warp** through [Satisfactory Mod Manager](https://smm.ficsit.app/). It requires **SML 3.12.1** and **[Factory Mod Panel](https://ficsit.app/mod/FactoryModPanel) 0.3.2 or newer**.
 2. Load a save. Type `/tick warp 10` in **chat** to add ten factory minutes and stop automatically. For a first test, check that your line has material, fuel and free output space.
 3. For a longer job, press <kbd>Alt</kbd> + <kbd>&#96;</kbd> (grave accent) and open **Factory Tick Warp → Warp controls**. Pick **1 hour**, **24 hours**, or **Timed** and enter an amount in minutes. Warp works without enabling console cheats.
 
@@ -27,7 +27,7 @@ You decide how much of the wait to keep. Warp advances machines, belts, pipes an
 
 [**Get Factory Mod Panel**](https://ficsit.app/mod/FactoryModPanel) · [Panel guide](https://github.com/Sakura1618/FactoryModPanel#readme)
 
-In Panel 0.3.1+, bookmark **Quick warp**, **Warp mode**, **Keep scene rendering** and **Warp shortcut**. Press **Ctrl + Home** to return to the Workbench. The two presets share one bookmark. Choosing **1 hour** there starts Warp directly. Turn on **Open on workbench** in the panel’s gear menu to open straight to your pins.
+In the panel, bookmark **Quick warp**, **Warp mode**, **Keep scene rendering** and **Warp shortcut**. Press **Ctrl + Home** to return to the Workbench. The two presets share one bookmark. Choosing **1 hour** there starts Warp directly. Turn on **Open on workbench** in the panel’s gear menu to open straight to your pins.
 
 Use **Ctrl + F** to find controls across mods and **Ctrl + P** to pin a result. Keep a link to Smart!’s HUD setting or AutoSort beside Warp. Those mods are optional. If a control disappears during a run, open **Warp controls** for the current pause, resume and stop actions.
 
@@ -69,7 +69,7 @@ Use these in chat as the solo player or host.
 
 Use a decimal point. Minimum **0.001 factory minutes**. Each timed target counts only the extra simulation. Ordinary factory updates can also advance during that interval.
 
-Click **Warp shortcut** in Panel 0.2.0 or later to record a key or chord. **Esc** cancels recording. Panel 0.1.9 offers F1–F12. The panel and Warp have separate bindings. The control page and loading screen follow the panel’s 13 languages. Restart for updated navigation labels.
+Click **Warp shortcut** in the panel to record a key or chord. **Esc** cancels recording. The panel and Warp have separate bindings. The control page and loading screen follow the panel’s 13 languages. Restart for updated navigation labels.
 
 Warp saves `Shortcut=F7` and `RenderScene=0` by default in the `[Warp]` section of `%LOCALAPPDATA%\FactoryGame\Saved\Config\Windows\FactoryTickWarp.ini`. Close the game before editing it. Use `-FactoryTickWarpConfig="<path>"` for an isolated profile.
 
@@ -77,13 +77,13 @@ Warp saves `Shortcut=F7` and `RenderScene=0` by default in the `[Warp]` section 
 
 - **Solo or player-hosted.** The host controls Warp. Guests using SML can join with or without Warp. If a guest is joining or lacks Warp, extra speed is capped near **+1.65×**. That is roughly 2.65× total only when the ordinary factory is maintaining 1×.
 - **All guests on the same Warp version.** The host can use the full multiplayer budget. Conveyor visuals can lag and resynchronize after the warp through the game connection. Local Steam listen-server tests covered both guest configurations. Public internet sessions were not tested.
-- **Windows x64 · CL 523335.** The release includes Steam and Epic Games Store modules. Gameplay checks used Steam. Epic was built and package-checked. Dedicated servers are unsupported.
+- **Windows x64 · CL 588266+.** The release includes Steam and Epic Games Store modules. This version targets Steam 1.2.5.3 (CL 588266). Timings above are from 0.7.0. Epic was built and package-checked. Dedicated servers are unsupported.
 
-For a manual install, close the game and move the old plugin folder outside `Mods`. Extract [FactoryTickWarp-0.7.0-Windows.zip](https://github.com/Sakura1618/FactoryTickWarp/releases/download/v0.7.0/FactoryTickWarp-0.7.0-Windows.zip) into `FactoryGame/Mods`. Keep both storefront modules and the entire `Content` folder. Check for `FactoryGame/Mods/FactoryTickWarp/FactoryTickWarp.uplugin`. Install the [Panel package](https://github.com/Sakura1618/FactoryModPanel/releases) separately, placing the contents of its `Windows/` folder under `FactoryGame/Mods/FactoryModPanel/`. To uninstall Warp, move its folder outside `Mods` while the game is closed.
+For a manual install, close the game and move the old plugin folder outside `Mods`. Extract [FactoryTickWarp-0.7.1-Windows.zip](https://github.com/Sakura1618/FactoryTickWarp/releases/download/v0.7.1/FactoryTickWarp-0.7.1-Windows.zip) into `FactoryGame/Mods`. Keep both storefront modules and the entire `Content` folder. Check for `FactoryGame/Mods/FactoryTickWarp/FactoryTickWarp.uplugin`. Install the [Panel package](https://github.com/Sakura1618/FactoryModPanel/releases) separately, placing the contents of its `Windows/` folder under `FactoryGame/Mods/FactoryModPanel/`. To uninstall Warp, move its folder outside `Mods` while the game is closed.
 
 ## Build from source
 
-Use the [SML 3.12.1 Starter](https://github.com/satisfactorymodding/SatisfactoryModLoader/releases/tag/v3.12.1), Coffee Stain's **5.6.1-css-87** editor, Wwise **2025.1.6.9117**, VS 2022 C++ tools, Windows SDK and PowerShell 7.2+. To reproduce 0.7.0, place the [Factory Mod Panel 0.2.0 source](https://github.com/Sakura1618/FactoryModPanel/tree/v0.2.0) in the Starter's `Mods/FactoryModPanel` directory so UBT can link the panel and use the v4 headers. The runtime client also supports the panel's v3 API from 0.1.9. Close the editor before building. [Set up a modding environment](https://docs.ficsit.app/satisfactory-modding/latest/Development/BeginnersGuide/dependencies.html)
+Use the [SML 3.12.1 Starter](https://github.com/satisfactorymodding/SatisfactoryModLoader/releases/tag/v3.12.1), Coffee Stain's **5.6.1-css-87** editor, Wwise **2025.1.6.9117**, VS 2022 C++ tools, Windows SDK and PowerShell 7.2+. To reproduce 0.7.1, place the [Factory Mod Panel 0.3.2 source](https://github.com/Sakura1618/FactoryModPanel/tree/v0.3.2) in the Starter's `Mods/FactoryModPanel` directory so UBT can link the panel and use the v4 headers. Close the editor before building. [Set up a modding environment](https://docs.ficsit.app/satisfactory-modding/latest/Development/BeginnersGuide/dependencies.html)
 
 ```powershell
 pwsh -File .\build.ps1 -Project 'D:\Modding\Starter\FactoryGame.uproject' -EngineRoot 'D:\Modding\CSS-87'
@@ -99,4 +99,4 @@ Look for `LogFactoryTickWarp` in the game log. Use `-FactoryTickWarpLog="<path>"
 
 ## License and credits
 
-[MIT License](LICENSE) · [Factory Mod Panel API](https://github.com/Sakura1618/FactoryModPanel/tree/v0.2.0/Source/FactoryModPanel/Public). Screenshots show Satisfactory by Coffee Stain Studios.
+[MIT License](LICENSE) · [Factory Mod Panel API](https://github.com/Sakura1618/FactoryModPanel/tree/v0.3.2/Source/FactoryModPanel/Public). Screenshots show Satisfactory by Coffee Stain Studios.

@@ -8,10 +8,10 @@
 | Logo | [512 × 512 PNG](branding/factory-tick-warp.png) · [SVG source](branding/factory-tick-warp.svg) |
 | Source | [Factory Tick Warp on GitHub](https://github.com/Sakura1618/FactoryTickWarp) |
 | Version file | `dist/FactoryTickWarp.zip` |
-| Supported setup | Satisfactory CL 523335, Windows x64 (Steam and Epic Games Store), SML 3.12.1 |
-| Required dependencies | SML 3.12.1, [Factory Mod Panel](https://ficsit.app/mod/FactoryModPanel) ≥0.1.9 for Warp, ≥0.3.1 for the Workbench shown below |
+| Supported setup | Satisfactory CL 588266+, Windows x64 (Steam and Epic Games Store), SML 3.12.1 |
+| Required dependencies | SML 3.12.1, [Factory Mod Panel](https://ficsit.app/mod/FactoryModPanel) ≥0.3.2 |
 
-Use the `Windows/` archive for the version upload. [0.7.0 changelog](../CHANGELOG.md#070) · [SMR upload guide](https://docs.ficsit.app/satisfactory-modding/latest/UploadToSMR.html)
+Use the `Windows/` archive for the version upload. [0.7.1 changelog](../CHANGELOG.md#071) · [SMR upload guide](https://docs.ficsit.app/satisfactory-modding/latest/UploadToSMR.html)
 
 ## Full description
 
@@ -79,7 +79,7 @@ This is the source of the [public overview](https://ficsit.app/mod/FactoryTickWa
 <h3>Give Warp a home in Factory Mod Panel</h3>
 <p>Bookmark <strong>Quick warp</strong>, <strong>Warp mode</strong> and <strong>Keep scene rendering</strong>. Press <kbd>Ctrl + Home</kbd> to see them on your Workbench. Both presets share one bookmark. Start the next hour from there with one click.</p>
 <p>Use <kbd>Ctrl + F</kbd> to find another mod’s settings and <kbd>Ctrl + P</kbd> to pin a result beside Warp. Enable <strong>Open on workbench</strong> to go straight to your tools next time.</p>
-<a class="ftw-link" href="https://ficsit.app/mod/FactoryModPanel">Get Factory Mod Panel 0.3.1+</a>
+<a class="ftw-link" href="https://ficsit.app/mod/FactoryModPanel">Get Factory Mod Panel 0.3.2+</a>
 </div>
 <a href="https://raw.githubusercontent.com/Sakura1618/FactoryTickWarp/c1d848845f04c43a63bfa0d9358c3af2aaf40f19/docs/screenshots/warp-workbench-en.png"><img src="https://raw.githubusercontent.com/Sakura1618/FactoryTickWarp/c1d848845f04c43a63bfa0d9358c3af2aaf40f19/docs/screenshots/warp-workbench-en.png" alt="Warp presets, mode, rendering switch and F7 on the Workbench beside optional Smart! and AutoSort settings"></a>
 </div>
@@ -93,11 +93,11 @@ This is the source of the [public overview](https://ficsit.app/mod/FactoryTickWa
 
 ## Install and multiplayer
 
-**Windows x64 · Steam and Epic · CL 523335 · SML 3.12.1**. [Factory Mod Panel](https://ficsit.app/mod/FactoryModPanel) is required. Version 0.1.9 is the minimum, 0.2.0 adds key recording, and **0.3.1+** provides the Workbench shown here. Smart! and AutoSort are optional.
+**Windows x64 · Steam and Epic · CL 588266+ · SML 3.12.1**. [Factory Mod Panel](https://ficsit.app/mod/FactoryModPanel) **0.3.2 or newer** is required. Warp 0.7.1 supports Satisfactory 1.2.5.3. Performance measurements above are from Warp 0.7.0. Smart! and AutoSort are optional.
 
 Solo players and listen hosts control Warp. Guests can join with SML alone. While a guest is joining or lacks Warp, extra speed is capped near +1.65×. Install the same Warp version on all clients for the full multiplayer budget. Belt visuals may catch up after the run. Steam was tested locally. Epic was built and package-checked. Dedicated servers are unsupported.
 
-[English guide](https://github.com/Sakura1618/FactoryTickWarp#readme) · [简体中文](https://github.com/Sakura1618/FactoryTickWarp/blob/main/README.zh-CN.md) · [Manual install](https://github.com/Sakura1618/FactoryTickWarp/releases/tag/v0.7.0) · [Report an issue](https://github.com/Sakura1618/FactoryTickWarp/issues)
+[English guide](https://github.com/Sakura1618/FactoryTickWarp#readme) · [简体中文](https://github.com/Sakura1618/FactoryTickWarp/blob/main/README.zh-CN.md) · [Manual install](https://github.com/Sakura1618/FactoryTickWarp/releases/tag/v0.7.1) · [Report an issue](https://github.com/Sakura1618/FactoryTickWarp/issues)
 ````
 
 ## Network Activity Transparency

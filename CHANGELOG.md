@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1
+
+- Support Satisfactory 1.2.5.3 (CL 588266) and set this build as the minimum. Install Factory Mod Panel 0.3.2 or newer and SML 3.12.1.
+- Keep existing shortcuts, settings, time budgets and multiplayer behavior. The previous performance measurements are from 0.7.0.
+
 ## 0.7.0
 
 - Rebuilt the plugin with UnrealBuildTool and Alpakit. The Windows package now contains separate Steam and Epic client modules.
